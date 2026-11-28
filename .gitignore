@@ -19,3 +19,14 @@ Thumbs.db
 
 data/raw/
 data/processed/
+
+list_models.py
+
+.streamlit/secrets.toml
+*.tmp
+*.bak
+*.swp
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/

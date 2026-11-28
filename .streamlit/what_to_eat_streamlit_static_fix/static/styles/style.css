@@ -1,0 +1,272 @@
+
+:root{--black:#1c1c1c;--line:#e9e9e9;--cream:#f4ecd6;--mint:#c8e6cd;--soft:#f7f7f5;--gray:#777;--pink:#efd4d4}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:Pretendard,'Apple SD Gothic Neo','Noto Sans KR','Malgun Gothic',system-ui,sans-serif;color:var(--black);background:#f8f8f7}button,input{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #91c0ff;outline-offset:2px}
+.desktop{min-height:100vh;display:flex;justify-content:center;align-items:stretch;gap:clamp(48px,6vw,110px);padding:0 6vw}
+.brand{flex:1;position:relative;min-width:350px;max-width:670px;display:flex;align-items:flex-end;justify-content:center;padding:72px 0 65px}
+.brand-inner{width:100%;max-width:540px}.brand-illustration{width:min(93%,520px);display:block;mix-blend-mode:multiply;margin-left:-7%;margin-bottom:12px}.brand h1{font-size:clamp(35px,4.2vw,62px);letter-spacing:-.065em;line-height:1.1;margin:0 0 12px;font-weight:850}.brand p{font-size:17px;letter-spacing:-.025em;color:#6b6b6b;margin:0}.brand small{display:block;margin-bottom:24px;font-weight:800;font-size:12px;letter-spacing:.13em;color:#888}
+.phone{flex:0 0 440px;max-width:440px;min-height:100vh;background:white;border-left:1px solid #e3e3e3;border-right:1px solid #e3e3e3;box-shadow:0 0 30px rgba(0,0,0,.035);position:relative;display:flex;flex-direction:column}
+.phone-head{position:sticky;top:0;background:rgba(255,255,255,.97);z-index:5;border-bottom:1px solid #eee;height:67px;display:flex;align-items:center;justify-content:space-between;padding:0 25px}.wordmark{font-size:19px;font-weight:850;letter-spacing:-.055em}.head-mark{display:grid;place-items:center;width:36px;height:36px;border:1px solid #e6e6e6;border-radius:50%;font-size:17px}
+.body{flex:1;padding:24px 23px 105px}.hero{border-radius:22px;background:var(--cream);padding:25px 22px;display:flex;align-items:center;min-height:166px;overflow:hidden;position:relative}.hero .copy{position:relative;z-index:1;max-width:66%}.eyebrow{font-size:11px;font-weight:750;letter-spacing:.02em;color:#746246}.hero h2{font-size:26px;letter-spacing:-.065em;line-height:1.22;margin:13px 0 10px}.hero p{font-size:12px;line-height:1.6;color:#695b4b;margin:0}.hero img{position:absolute;right:-28px;bottom:-28px;width:190px;mix-blend-mode:multiply}
+.tabs{display:flex;gap:0;margin:30px 0 28px;border-bottom:1px solid #eee}.tab{border:0;background:none;padding:0 3px 15px;margin-right:27px;font-size:14px;color:#8b8b8b;white-space:nowrap}.tab.active{color:#171717;font-weight:800;border-bottom:2px solid #171717;margin-bottom:-1px}
+.section-label{font-weight:800;font-size:19px;letter-spacing:-.04em;margin:0 0 7px}.section-note{font-size:12px;color:#888;line-height:1.6;margin:0 0 17px}
+.inputrow{display:flex;gap:8px}.inputrow input{flex:1;width:0;min-width:0;border:1px solid #e3e3e3;border-radius:13px;padding:14px 13px;font-size:14px;background:#fff}.add{border:0;background:#181818;color:white;border-radius:13px;padding:0 20px;font-size:14px;font-weight:700}.chips{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0 26px}.chip{background:var(--soft);border:1px solid #ededed;border-radius:50px;display:inline-flex;align-items:center;gap:9px;padding:8px 10px 8px 13px;font-size:13px}.chip button{padding:0;border:0;background:none;color:#888;font-size:17px;line-height:1}.empty{background:var(--soft);padding:17px;border-radius:12px;color:#888;font-size:13px;margin:12px 0 27px}
+.filter-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 10px}.filter-head span{font-size:13px;font-weight:800}.filter-row{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;margin-bottom:20px}.filter{white-space:nowrap;border:1px solid #dedede;border-radius:50px;background:#fff;padding:8px 15px;font-size:12px;color:#555}.filter.active{background:#1c1c1c;color:#fff;border-color:#1c1c1c}.primary{width:100%;border:0;border-radius:50px;background:#171717;color:white;padding:15px;font-weight:800;font-size:14px}.primary:hover{background:#343434}.results-head{display:flex;justify-content:space-between;align-items:baseline;margin-top:31px;margin-bottom:13px}.results-head strong{font-size:17px}.results-head span{font-size:11px;color:#888}.result{border:1px solid #ececec;border-radius:17px;padding:17px;margin-bottom:10px}.result-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.result h3{font-size:16px;letter-spacing:-.035em;margin:0 0 8px}.percent{background:#e4f2e7;color:#297744;padding:5px 9px;border-radius:99px;font-size:12px;font-weight:800}.meta{color:#777;font-size:12px}.progress{height:5px;border-radius:99px;background:#ececec;margin:15px 0 13px;overflow:hidden}.progress>i{display:block;height:100%;background:#76b98a;border-radius:99px}.subline{font-size:12px;color:#555;line-height:1.7;margin:0 0 5px}.subline b{color:#171717}.details{border:0;padding:8px 0 0;background:none;text-decoration:underline;text-underline-offset:3px;color:#606060;font-size:12px}.details-content{display:none;margin-top:10px;background:#f7f7f5;border-radius:10px;padding:12px;font-size:12px;line-height:1.8}.details-content.open{display:block}.hint{font-size:11px;color:#999;line-height:1.6;margin:22px 0}
+.bottom{position:sticky;bottom:0;margin-top:auto;background:rgba(255,255,255,.97);border-top:1px solid #eee;padding:11px 18px calc(12px + env(safe-area-inset-bottom));display:flex;justify-content:space-around}.navbtn{border:0;background:none;color:#8a8a8a;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:3px 12px}.navbtn.active{font-weight:800;color:#111}.navbtn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hidden{display:none!important}
+@media (max-width:900px){.desktop{gap:30px;padding:0 3vw}.brand{min-width:250px}.phone{flex-basis:420px}}@media (max-width:730px){html,body{background:#fff}.desktop{padding:0;display:block}.brand{display:none}.phone{max-width:none;min-height:100dvh;width:100%;border:0;box-shadow:none}.phone-head{height:62px}.body{padding:19px 20px 100px}}
+
+/* 랭킹닭컴 느낌의 PC-모바일 하이브리드 비율: 콘텐츠를 넓혀 읽기 편하게 */
+@media (min-width: 981px) {
+  .desktop { max-width: 1280px; margin: 0 auto; padding: 0 38px; gap: clamp(38px, 4vw, 72px); justify-content:space-between; }
+  .brand { min-width:0; max-width:none; flex:1 1 0; padding: 52px 0 63px; align-items:center; justify-content:center; }
+  .brand-inner { max-width: 560px; }
+  .brand-illustration { width: min(91%, 470px); margin: 0 0 15px -2%; }
+  .brand h1 { font-size:clamp(36px, 3.45vw, 54px); }
+  .phone { flex: 0 0 500px; max-width: 500px; }
+  .phone-head { height: 72px; padding:0 28px; }
+  .body { padding: 29px 29px 112px; }
+  .hero { min-height: 182px; padding: 30px 27px; }
+  .hero h2 { font-size: 29px; }
+  .hero img { width: 203px; }
+  .inputrow input { font-size: 15px; }
+  .result { padding:19px; }
+}
+@media (min-width: 731px) and (max-width: 980px) {
+  .desktop { padding:0 24px; gap:24px; }
+  .brand { min-width:0; flex:1 1 0; }
+  .brand-illustration { width:100%; margin-left:0; }
+  .brand h1 { font-size:34px; }
+  .brand p { font-size:14px; }
+  .phone { flex:0 0 min(50vw, 480px); max-width:480px; }
+}
+/* 모바일에서는 오른쪽 서비스 화면만 가득 표시 */
+@media (max-width: 730px) {
+  .phone { max-width:none; width:100%; }
+}
+
+/* PC: 왼쪽 브랜드 영역은 고정하고 오른쪽 서비스 패널에서만 스크롤 */
+@media (min-width: 731px) {
+  html, body { height: 100%; overflow: hidden; }
+  .desktop { height: 100dvh; min-height: 0; overflow: hidden; }
+  .brand { height: 100%; min-height: 0; overflow: hidden; }
+  .brand-illustration { transform: scaleX(-1); transform-origin: center; }
+  .phone {
+    height: 100dvh;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+    scrollbar-color: #d6d6d6 transparent;
+  }
+  .phone-head { position: sticky; top: 0; flex-shrink: 0; }
+  .bottom { position: sticky; bottom: 0; flex-shrink: 0; }
+}
+/* 작은 화면에서는 페이지 전체를 자연스럽게 스크롤 */
+@media (max-width: 730px) {
+  html, body { height: auto; min-height: 100%; overflow: auto; }
+  .desktop { min-height: 100dvh; height: auto; overflow: visible; }
+  .phone { min-height: 100dvh; height: auto; overflow: visible; }
+}
+
+/* 최신 스케치 기준: PC에서는 오른쪽 모바일 영역이 화면의 약 49% */
+@media (min-width: 731px) {
+  html, body { background: #fff; height: 100%; overflow: hidden; }
+  .desktop {
+    width: 100%; max-width: none; height: 100dvh;
+    padding: 6px 1.7vw 13px 2.2vw;
+    gap: 16px; margin: 0;
+    display: flex; align-items: stretch; justify-content: space-between;
+  }
+  .phone {
+    flex: 0 0 min(48.8vw, 500px); width: min(48.8vw, 500px);
+    max-width: none; height: 100%; min-height: 0;
+    border: 1.5px solid #1c1c1c; box-shadow: none;
+    border-radius: 0; overflow-y: auto; overflow-x: hidden;
+    overscroll-behavior-y: contain;
+  }
+  .brand {
+    flex: 1 1 0; min-width: 0; max-width: none; position: relative;
+    padding: 0; height: 100%; min-height: 0;
+    display: block; overflow: hidden;
+  }
+  .brand-inner { position: static; max-width: none; width: 100%; }
+  .brand small, .brand p { display: none; }
+  .brand h1 {
+    position: absolute; left: 0; bottom: 0;
+    font-size: clamp(19px, 2.2vw, 30px);
+    line-height: 1.1; letter-spacing: -.055em;
+    margin: 0; z-index: 2; font-weight: 850;
+  }
+  .brand-illustration {
+    position: absolute; width: min(98%, 490px); max-width: none;
+    bottom: -12%; right: -1%; margin: 0;
+    transform: scaleX(-1); transform-origin: center;
+    mix-blend-mode: multiply;
+  }
+}
+/* 작은 화면에서는 모바일 서비스만 노출 */
+@media (max-width: 730px) {
+  .desktop { padding: 0; margin: 0; }
+  .phone { border: 0; width: 100%; max-width: none; height: auto; }
+}
+
+/* 랭킹닭컴 PC 레퍼런스: 화면 전체를 반으로 나누지 않고 중앙의 고정 폭 2단 구성 */
+@media (min-width: 1025px) {
+  html, body { background:#f7f7f7; height:100%; overflow:hidden; }
+  .desktop {
+    width:min(920px, 100%); max-width:920px; height:100dvh; min-height:0;
+    margin:0 auto; padding:0; gap:0; transform:translateX(35px);
+    display:grid; grid-template-columns:minmax(0, 420px) 500px;
+    align-items:stretch; justify-content:initial;
+  }
+  .brand {
+    min-width:0; width:100%; height:100%; padding:0;
+    position:relative; overflow:hidden; background:#f7f7f7;
+  }
+  .brand-illustration {
+    position:absolute; width:420px; max-width:none; right:0; bottom:-94px;
+    margin:0; transform:scaleX(-1); transform-origin:center;
+  }
+  .brand h1 { position:absolute; left:15px; bottom:22px; font-size:23px; margin:0; z-index:2; }
+  .phone {
+    width:500px; max-width:500px; min-width:0; height:100dvh;
+    flex:none; min-height:0; margin:0;
+    border:0; border-left:1px solid #e7e7e7; border-right:1px solid #e7e7e7;
+    border-radius:0; box-shadow:none; overflow-y:auto; overflow-x:hidden;
+    overscroll-behavior-y:contain; background:#fff;
+  }
+}
+/* 태블릿: 오른쪽 패널의 500px 고정폭을 유지하되 왼쪽은 남는 폭 사용 */
+@media (min-width:731px) and (max-width:1024px) {
+  .desktop { width:100%; max-width:none; margin:0; padding:0; gap:0; transform:none; display:grid; grid-template-columns:minmax(0,1fr) minmax(380px, 50%); }
+  .phone { width:100%; max-width:none; height:100dvh; border:0; border-left:1px solid #e7e7e7; box-shadow:none; }
+  .brand { width:100%; padding:0; }
+  .brand-illustration { width:min(100%,420px); bottom:-65px; right:0; }
+}
+/* 모바일: 서비스 화면만 전체 폭, 독립 스크롤 대신 브라우저 스크롤 */
+@media (max-width:730px) {
+  html,body { overflow:auto; height:auto; background:#fff; }
+  .desktop { display:block; width:100%; height:auto; transform:none; padding:0; }
+  .brand { display:none; }
+  .phone { width:100%; max-width:none; min-height:100dvh; height:auto; overflow:visible; border:0; }
+}
+
+/* 랭킹닭컴 레퍼런스 미세 조정: 서비스 화면 480px, 마스코트 350px */
+@media (min-width: 1025px) {
+  .desktop {
+    width: 900px;
+    max-width: 900px;
+    grid-template-columns: 420px 480px;
+    transform: translateX(25px);
+  }
+  .phone { width: 480px; max-width: 480px; }
+  .brand-illustration {
+    width: 350px;
+    right: 13px;
+    bottom: -62px;
+    transform: scaleX(-1);
+  }
+  .brand h1 { left: 15px; bottom: 22px; }
+}
+@media (min-width: 731px) and (max-width: 1024px) {
+  .brand-illustration { width: min(90%, 350px); bottom: -50px; right: 5px; transform: scaleX(-1); }
+}
+
+/* 브랜드 요소 위치 조정: 마스코트는 왼쪽으로, 서비스명은 상단으로 */
+@media (min-width: 1025px) {
+  .brand-illustration { right: 48px; }
+  .brand h1 {
+    top: 104px;
+    bottom: auto;
+    left: 22px;
+    font-size: 29px;
+    line-height: 1.25;
+  }
+}
+@media (min-width: 731px) and (max-width: 1024px) {
+  .brand-illustration { right: 30px; }
+  .brand h1 {
+    position: absolute;
+    top: 72px;
+    bottom: auto;
+    left: 20px;
+    font-size: clamp(21px, 2.5vw, 28px);
+  }
+}
+
+/* 왼쪽 브랜드 영역: 마스코트 중앙 배치 + 두 줄 캐치프레이즈 */
+@media (min-width: 731px) {
+  .brand-illustration {
+    width: min(76%, 320px);
+    left: 47.5%;
+    right: auto;
+    top: 47%;
+    bottom: auto;
+    margin: 0;
+    transform: translate(-50%, -50%) scaleX(-1);
+    transform-origin: center;
+  }
+  .brand .brand-catchphrase {
+    display: block;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(47% + 190px);
+    text-align: center;
+    margin: 0 auto;
+    padding: 0 12px;
+    color: #494949;
+    font-size: 21px;
+    font-weight: 450;
+    line-height: 1.8;
+    letter-spacing: -0.04em;
+  }
+}
+@media (min-width: 731px) and (max-width: 1024px) {
+  .brand-illustration { width: min(76%, 290px); top: 46%; }
+  .brand .brand-catchphrase { top: calc(46% + 168px); font-size: 17px; }
+}
+@media (min-width: 731px) and (max-height: 670px) {
+  .brand-illustration { width: min(66%, 260px); top: 46%; }
+  .brand .brand-catchphrase { top: calc(46% + 150px); font-size: 17px; }
+}
+
+/* 단일 HTML용 Freesentation Regular(4) + Bold(7) 내장 */
+@font-face {
+ font-family:'Freesentation Preview';
+ src:url('../assets/Freesentation-4Regular.ttf') format('truetype');
+ font-style:normal;
+ font-weight:100 600;
+ font-display:swap;
+}
+@font-face {
+ font-family:'Freesentation Preview';
+ src:url('../assets/Freesentation-7Bold.ttf') format('truetype');
+ font-style:normal;
+ font-weight:700 900;
+ font-display:swap;
+}
+html, body, button, input { font-family:'Freesentation Preview', 'Malgun Gothic', sans-serif; }
+:where(h1,h2,h3,h4,strong,b,.wordmark,.eyebrow,.section-label,.filter-head span,.tab.active,.add,.primary,.brand small,.filter.active,.bottom .navbtn.active) {font-family:'Freesentation Preview', 'Malgun Gothic', sans-serif;font-weight:700;}
+
+/* 브랜드명을 브랜드 영역의 맨 위로 이동: 기존 마스코트/캐치프레이즈 유지 */
+@media (min-width: 731px) {
+  .brand h1 {
+    position: absolute;
+    top: 20px;
+    bottom: auto;
+    left: 22px;
+    margin: 0;
+  }
+}
+
+/* 탭 전환 시 폭과 정렬이 달라 보이지 않도록 고정 */
+.tabs { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; }
+.tab { width: 100%; min-width: 0; margin-right: 0; padding: 0 5px 15px; text-align: center; border-bottom: 2px solid transparent; }
+.tab.active { margin-bottom: 0; border-bottom: 2px solid #171717; }
+.phone { scrollbar-gutter: stable; }
+.body, #recommend-page, #search-page { min-width: 0; width: 100%; }
+@media (max-width: 730px) { .phone { scrollbar-gutter: auto; } }
+/* 캐치프레이즈: Freesentation 7 Bold 적용 */
+.brand .brand-catchphrase { font-family: 'Freesentation Preview', 'Malgun Gothic', sans-serif; font-weight: 700; }
