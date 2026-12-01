@@ -18,9 +18,28 @@ Thumbs.db
 *.log
 
 data/raw/
-data/processed/
+data/processed/*
+!data/processed/recipe_thumbnails/
+data/processed/recipe_thumbnails/*
+!data/processed/recipe_thumbnails/*.webp
+!data/processed/recipe_thumbnails/manifest.json
 
 list_models.py
+
+# Local duplicate and legacy app copies
+/app copy.py
+/app_test copy.py
+/app_legacy.py
+
+# Azure Functions local settings and build output
+**/local.settings.json
+**/.python_packages/
+.azure/
+
+# Fonts are embedded in frontend/app_source.html
+/frontend/assets/Freesentation-2ExtraLight.ttf
+/frontend/assets/Freesentation-4Regular.ttf
+/frontend/assets/Freesentation-7Bold.ttf
 
 .streamlit/secrets.toml
 *.tmp

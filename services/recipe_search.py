@@ -39,6 +39,39 @@ def search_recipes(keyword, category=None, limit=30):
         cursor.close()
         conn.close()
 
+
+def list_recipes(page=1, page_size=40):
+    """Return one page of all recipes, ordered for stable browsing."""
+    if not isinstance(page, int) or page < 1:
+        raise ValueError("page must be a positive integer")
+    if not isinstance(page_size, int) or not 1 <= page_size <= 100:
+        raise ValueError("page_size must be between 1 and 100")
+
+    conn = get_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute("SELECT COUNT(*) AS total FROM recipes")
+        total = cursor.fetchone()["total"]
+        total_pages = max(1, (total + page_size - 1) // page_size)
+        page = min(page, total_pages)
+        cursor.execute(
+            """SELECT recipe_id, recipe_name, category, cooking_method, image_url
+               FROM recipes
+               ORDER BY recipe_name ASC, recipe_id ASC
+               LIMIT %s OFFSET %s""",
+            (page_size, (page - 1) * page_size),
+        )
+        return {
+            "recipes": cursor.fetchall(),
+            "total": total,
+            "page": page,
+            "page_size": page_size,
+            "total_pages": total_pages,
+        }
+    finally:
+        cursor.close()
+        conn.close()
+
 def get_recipe_detail(recipe_id):
     """레시피 1개의 기본 정보, 조리 순서, 필요 재료를 반환한다."""
     conn = get_connection()

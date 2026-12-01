@@ -133,6 +133,7 @@ def recommend_recipes(my_ingredients, limit=20, category=None):
         SELECT
             r.recipe_id,
             r.recipe_name,
+            r.image_url,
             COUNT(*) AS total_count,
             SUM(CASE WHEN i.canonical_name IN ({exact_placeholders}) THEN 1 ELSE 0 END) AS exact_count,
             {related_expression} AS related_count
@@ -143,7 +144,7 @@ def recommend_recipes(my_ingredients, limit=20, category=None):
         JOIN recipes AS r ON r.recipe_id = req.recipe_id
         JOIN ingredients AS i ON i.ingredient_id = req.ingredient_id
         {category_condition}
-        GROUP BY r.recipe_id, r.recipe_name
+        GROUP BY r.recipe_id, r.recipe_name, r.image_url
         HAVING exact_count + related_count > 0
         ORDER BY
             (exact_count + related_count * 0.5) / total_count DESC,
@@ -206,6 +207,7 @@ def recommend_recipes(my_ingredients, limit=20, category=None):
         recipes[recipe_id] = {
             'recipe_id': recipe_id,
             'recipe_name': row['recipe_name'],
+            'image_url': row['image_url'],
             'total_count': total,
             'matched_count': matched,  # 검색에 일치한 수(정확+유사)
             'exact_count': exact,  # 실제 보유한 수
