@@ -23,11 +23,9 @@ RECIPE_THUMBNAIL_MANIFEST = RECIPE_THUMBNAIL_CACHE / "manifest.json"
 LEGACY_THUMBNAIL_DIR = BASE_DIR / "frontend" / "assets" / "recipe_thumbnails"
 LEGACY_THUMBNAILS = {"3238": "3238.webp", "3227": "3227.webp"}
 COMPONENT_DIR = Path(tempfile.gettempdir()) / "what_to_eat_recipe_component"
-SHOW_PERFORMANCE_TOOLS = (
-    os.getenv("SHOW_PERFORMANCE_TOOLS", "").strip().lower()
-    in {"1", "true", "yes", "on"}
-    and not os.getenv("WEBSITE_SITE_NAME")
-)
+SHOW_PERFORMANCE_TOOLS = os.getenv("SHOW_PERFORMANCE_TOOLS", "").strip().lower() in {
+    "1", "true", "yes", "on"
+}
 
 
 def _prepare_recipe_thumbnails() -> dict[str, str]:
@@ -107,8 +105,14 @@ def _bridge_script() -> str:
   const updateComponentFrameHeight = () => {
     const isMobile = window.matchMedia('(max-width: 730px)').matches;
     const viewportHeight = window.parent?.innerHeight || window.innerHeight;
+    const contentHeight = Math.max(
+      document.documentElement.scrollHeight,
+      document.body?.scrollHeight || 0,
+      document.querySelector('.phone')?.scrollHeight || 0,
+      viewportHeight
+    );
     send('streamlit:setFrameHeight', {
-      height:Math.ceil(isMobile ? viewportHeight : Math.max(0, viewportHeight - 16))
+      height:Math.ceil(isMobile ? contentHeight : viewportHeight)
     });
   };
   const scheduleComponentFrameHeight = () => requestAnimationFrame(updateComponentFrameHeight);
@@ -1277,21 +1281,6 @@ def _component_page(source_html: str) -> Path:
 (() => {
   const button = document.querySelector('.scroll-top');
   if (!button) return;
-  const recommendButton = document.querySelector('#recommend-page .primary');
-  const updateVisibility = () => {
-    const mobile = window.matchMedia('(max-width:730px)').matches;
-    const scrollArea = document.querySelector(mobile ? '.body' : '.phone');
-    const scrollTop = scrollArea?.scrollTop || 0;
-    const navHeight = document.querySelector('.bottom')?.getBoundingClientRect().height || 0;
-    const recommendIsHidden = recommendButton?.closest('.hidden');
-    const recommendIsClear = !recommendButton || recommendIsHidden
-      || recommendButton.getBoundingClientRect().bottom < window.innerHeight - navHeight - 58;
-    button.classList.toggle('is-visible', scrollTop > 120 && recommendIsClear);
-  };
-  document.querySelector('.body')?.addEventListener('scroll', updateVisibility, {passive:true});
-  document.querySelector('.phone')?.addEventListener('scroll', updateVisibility, {passive:true});
-  window.addEventListener('resize', updateVisibility, {passive:true});
-  updateVisibility();
   button.addEventListener('click', () => {
     const candidates = [
       ...document.querySelectorAll('.body, .phone, main, [data-scrollable="true"]'),
