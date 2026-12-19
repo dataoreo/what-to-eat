@@ -25,6 +25,7 @@ data/processed/recipe_thumbnails/*
 !data/processed/recipe_thumbnails/manifest.json
 
 list_models.py
+tools/summarize_performance.py
 
 # Local duplicate and legacy app copies
 /app copy.py
