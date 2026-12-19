@@ -19,7 +19,7 @@ Copy-Item -LiteralPath (Join-Path $projectRoot 'services\db.py') -Destination $s
 
 Push-Location -LiteralPath $stagingPath
 try {
-    & func azure functionapp publish $FunctionAppName
+    & func azure functionapp publish $FunctionAppName --python
     if ($LASTEXITCODE -ne 0) {
         throw "Azure Functions publish failed with exit code $LASTEXITCODE."
     }

@@ -8,13 +8,13 @@ The timer uses `0 0 21 * * *` in UTC. Azure Functions NCRONTAB schedules default
 
 ## Database settings
 
-Configure these Function App application settings. Keep credentials in Azure settings, not in this folder or Git:
+The Function App's Storage setting is provisioned with the app. Set the database values in Function App environment settings and keep credentials out of this folder and Git:
 
-- `AzureWebJobsStorage`: the Function App storage connection setting required by the timer runtime.
-- `FUNCTIONS_WORKER_RUNTIME`: `python`.
 - `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`: MySQL connection settings.
 
-The database account needs `SELECT` on `recipes` and `recipe_favorites`, plus `SELECT`, `DELETE`, and `INSERT` on `favorite_rank_snapshot`.
+For local `local.settings.json`, use `AzureWebJobsStorage` and `FUNCTIONS_WORKER_RUNTIME=python`. Flex Consumption stores the Python runtime selection in the Function App configuration, so don't add `FUNCTIONS_WORKER_RUNTIME` as an app setting there.
+
+Use a dedicated server-side MySQL account for the Function App (for example, `whattoeat_ranker`); it is not an application-user login. Grant it `SELECT` on `recipes` and `recipe_favorites`, and `DELETE` and `INSERT` on `favorite_rank_snapshot`. Keep the administrator account for schema changes and ETL only.
 
 ## Run locally
 
@@ -22,6 +22,6 @@ Install Azure Functions Core Tools. From the repository root, install the shared
 
 ## Deploy
 
-Create a separate Azure Function App using the Python v2 programming model and set the application settings above. After running database migration `002_daily_favorite_rank_snapshot.sql`, publish from the repository root with `./jobs/favorite_ranker/publish.ps1 -FunctionAppName <APP_NAME>` in PowerShell. The script stages only `function_app.py`, `host.json`, and a temporary copy of the repository-root `requirements.txt`, so the root file remains the single dependency source. Azure Functions remote build installs the staged dependencies. The Streamlit App Service and timer Function App are separate Azure apps but can point to the same MySQL database.
+Create a separate Azure Function App using the Python v2 programming model and set the application settings above. After running database migration `002_daily_favorite_rank_snapshot.sql`, publish from the repository root with `./jobs/favorite_ranker/publish.ps1 -FunctionAppName <APP_NAME>` in PowerShell. The script stages `function_app.py`, `host.json`, the shared `services/db.py` connection module, and a temporary copy of the repository-root `requirements.txt`, so the root file remains the single dependency source. It explicitly selects the Python worker for Flex Consumption and requests a remote build. The Streamlit App Service and timer Function App are separate Azure apps but can point to the same MySQL database.
 
 Azure references: [Timer trigger](https://learn.microsoft.com/en-us/azure/azure-functions/functions-bindings-timer), [Python Functions developer guide](https://learn.microsoft.com/en-us/azure/azure-functions/functions-reference-python).
