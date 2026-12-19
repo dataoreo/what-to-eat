@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import os
 import shutil
 import tempfile
 import time
@@ -22,6 +23,9 @@ RECIPE_THUMBNAIL_MANIFEST = RECIPE_THUMBNAIL_CACHE / "manifest.json"
 LEGACY_THUMBNAIL_DIR = BASE_DIR / "frontend" / "assets" / "recipe_thumbnails"
 LEGACY_THUMBNAILS = {"3238": "3238.webp", "3227": "3227.webp"}
 COMPONENT_DIR = Path(tempfile.gettempdir()) / "what_to_eat_recipe_component"
+SHOW_PERFORMANCE_TOOLS = os.getenv("SHOW_PERFORMANCE_TOOLS", "").strip().lower() in {
+    "1", "true", "yes", "on"
+}
 
 
 def _prepare_recipe_thumbnails() -> dict[str, str]:
@@ -66,9 +70,14 @@ def _bridge_script() -> str:
     """Add the Streamlit component protocol to the prototype's existing page."""
     return r"""<script>
 (() => {
+  try {
+    window.parent.document.documentElement.lang = 'ko';
+    window.parent.document.title = '뭐해먹고살지?';
+  } catch (_) {}
   let nonceCounter = 0;
   let lastReplyNonce = null;
   let selectedSeasonings = [];
+  let assumeBasicPantry = true;
   const makeBrowserId = () => {
     if (window.crypto?.randomUUID) return window.crypto.randomUUID();
     return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => {
@@ -103,6 +112,7 @@ def _bridge_script() -> str:
       value:{nonce:`${Date.now()}-${nonceCounter}`, kind, client_id:browserClientId,
         ingredients:Array.isArray(items) ? [...items] : [],
         seasonings:[...selectedSeasonings],
+        assume_basic_pantry:assumeBasicPantry,
         category:typeof category === 'string' ? category : '전체',
         ...extra}
     });
@@ -132,6 +142,20 @@ def _bridge_script() -> str:
           return `${escapeHtml(name)}${amount}${section}`;
         }).join('<br>')
       : '<span class="meta">등록된 재료 정보가 없습니다.</span>';
+    const nutritionFields = [
+      ['열량', detail.calories_kcal, 'kcal'],
+      ['탄수화물', detail.carbohydrates_g, 'g'],
+      ['단백질', detail.protein_g, 'g'],
+      ['지방', detail.fat_g, 'g'],
+      ['나트륨', detail.sodium_mg, 'mg'],
+    ];
+    const nutritionItems = nutritionFields
+      .filter(([, value]) => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value)))
+      .map(([label, value, unit]) => `<div class="nutrition-item"><span>${label}</span><strong>${Number(value).toLocaleString('ko-KR')} ${unit}</strong></div>`)
+      .join('');
+    const nutritionHtml = nutritionItems
+      ? `<section class="nutrition-panel"><strong>영양 정보</strong><div class="nutrition-grid">${nutritionItems}</div><small>${detail.nutrition_basis ? `기준량: ${escapeHtml(detail.nutrition_basis)}` : '원본 데이터에 기준량 정보가 없어 제공값을 그대로 표시합니다.'}</small></section>`
+      : '';
     const stepsHtml = steps.map((step, index) => {
       const stepNumber = Number.isInteger(Number(step?.step)) && Number(step.step) > 0
         ? Number(step.step)
@@ -146,7 +170,7 @@ def _bridge_script() -> str:
         : `<div class="recipe-step"><span class="recipe-step-number">${stepNumber}.</span><span></span></div>`;
     }).join('') || '<div class="meta">등록된 조리 순서가 없습니다.</div>';
     return `<strong>필요 재료</strong><div>${ingredientHtml}</div>
-      <strong style="display:block;margin-top:12px">조리 순서</strong>${stepsHtml}`;
+      <strong style="display:block;margin-top:12px">조리 순서</strong>${stepsHtml}${nutritionHtml}`;
   };
   const renderDetail = detail => {
     if (!detail) return renderDetailBody(detail);
@@ -506,6 +530,9 @@ def _bridge_script() -> str:
     const savedSeasonings = JSON.parse(localStorage.getItem('what-to-eat-seasonings-v1') || '{}');
     selectedSeasonings = Array.isArray(savedSeasonings.selected) ? savedSeasonings.selected : [];
     customSeasonings = Array.isArray(savedSeasonings.custom) ? savedSeasonings.custom : [];
+    assumeBasicPantry = typeof savedSeasonings.assumeBasicPantry === 'boolean'
+      ? savedSeasonings.assumeBasicPantry
+      : true;
   } catch (_) {}
   customSeasonings = [...new Set(customSeasonings.filter(name => typeof name === 'string' && name.trim()))];
   selectedSeasonings = [...new Set(selectedSeasonings.filter(name =>
@@ -519,6 +546,7 @@ def _bridge_script() -> str:
       localStorage.setItem('what-to-eat-seasonings-v1', JSON.stringify({
         selected: selectedSeasonings,
         custom: customSeasonings,
+        assumeBasicPantry,
       }));
     } catch (_) {}
   };
@@ -537,6 +565,10 @@ def _bridge_script() -> str:
             </span>
           </span>
         </summary>
+        <label class="seasoning-basic-pantry">
+          <input type="checkbox" data-assume-basic ${assumeBasicPantry ? 'checked' : ''}>
+          <span>물·소금·식용유는 있다고 가정</span>
+        </label>
         <div class="seasoning-options">${options.map(name => customSeasonings.includes(name)
         ? `<div class="seasoning-option">
             <label><input type="checkbox" data-seasoning="${escapeHtml(name)}" ${selectedSeasonings.includes(name) ? 'checked' : ''}>
@@ -551,11 +583,17 @@ def _bridge_script() -> str:
           <input type="text" class="seasoning-custom-input" maxlength="40" placeholder="목록에 없는 조미료">
           <button type="button" class="seasoning-add-button">추가</button>
         </div>
-        <div class="seasoning-note">체크한 조미료는 레시피 추천에 함께 반영됩니다.</div>
+        <div class="seasoning-note">선택한 조미료는 주재료보다 낮은 비중으로 반영됩니다.</div>
       </details>`;
   };
   renderSeasonings();
   seasoningWidget.addEventListener('change', event => {
+    const assumeCheckbox = event.target.closest('input[type="checkbox"][data-assume-basic]');
+    if (assumeCheckbox) {
+      assumeBasicPantry = assumeCheckbox.checked;
+      saveSeasonings();
+      return;
+    }
     const checkbox = event.target.closest('input[type="checkbox"][data-seasoning]');
     if (!checkbox) return;
     const name = checkbox.dataset.seasoning;
@@ -948,6 +986,13 @@ def _component_page(source_html: str) -> Path:
   align-items:center; justify-content:center; overflow:hidden; border-radius:13px; background:#f3f1ed;
 }
 .detail-recipe-photo img {display:block; width:auto; max-width:100%; height:auto; max-height:260px; object-fit:contain; object-position:center;}
+.nutrition-panel {margin-top:14px; padding:12px; border:1px solid #eee9e1; border-radius:12px; background:#faf9f6;}
+.nutrition-panel > strong {display:block; margin-bottom:9px;}
+.nutrition-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px;}
+.nutrition-item {display:flex; justify-content:space-between; gap:8px; padding:8px 9px; border-radius:8px; background:#fff; font-size:13px;}
+.nutrition-item span, .nutrition-panel small {color:#77746e;}
+.nutrition-item strong {color:#302e29; font-weight:700;}
+.nutrition-panel small {display:block; margin-top:8px; font-size:11px;}
 .hero-recipe-modal-content .recipe-step {display:grid; grid-template-columns:24px 1fr; gap:6px; margin-top:7px;}
 .hero-recipe-modal-content .recipe-step-number {font-weight:750;}
 .hero-carousel-controls {
@@ -1035,6 +1080,8 @@ def _component_page(source_html: str) -> Path:
 .seasoning-heading strong {font-size:15px;}
 .seasoning-summary {display:flex; align-items:center; margin-left:auto; padding-right:21px;}
 .seasoning-heading .seasoning-count {color:#818781; font-size:12px;}
+.seasoning-basic-pantry {display:flex; align-items:center; gap:8px; margin:0 0 9px; padding:8px 9px; border-radius:9px; background:#f5f5f2; color:#4e514b; font-size:12px; cursor:pointer;}
+.seasoning-basic-pantry input {accent-color:#6eaf85;}
 .seasoning-chevron {
   position:absolute; top:50%; right:11px; display:block; width:16px; height:16px;
   transform:translateY(-50%); color:#777;
@@ -1396,10 +1443,15 @@ def _component_page(source_html: str) -> Path:
   });
 })();
 </script>"""
+    diagnostics_markup = (
+        performance_toggle_markup + performance_probe_script
+        if SHOW_PERFORMANCE_TOOLS
+        else ""
+    )
     page = page.replace(
         "</body>",
-        mascot_script + recipe_thumbnail_script + scroll_top_markup + performance_toggle_markup
-        + scroll_top_script + performance_probe_script
+        mascot_script + recipe_thumbnail_script + scroll_top_markup + scroll_top_script
+        + diagnostics_markup
         + _bridge_script() + "</body>",
         1,
     )
@@ -1462,8 +1514,16 @@ def _run_backend(event: dict) -> dict:
             seasonings = event.get("seasonings", [])
             if not isinstance(seasonings, list):
                 raise ValueError("Seasonings must be a list.")
-            ingredients = list(dict.fromkeys([*ingredients, *seasonings]))
-            recipes = recommend_recipes(ingredients, limit=20, category=category)
+            assume_basic_pantry = event.get("assume_basic_pantry", True)
+            if not isinstance(assume_basic_pantry, bool):
+                raise ValueError("Basic pantry preference must be a boolean.")
+            recipes = recommend_recipes(
+                ingredients,
+                limit=20,
+                category=category,
+                seasonings=seasonings,
+                assume_basic_pantry=assume_basic_pantry,
+            )
             return _json_safe({
                 "nonce": nonce,
                 "kind": kind,

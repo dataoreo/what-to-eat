@@ -79,7 +79,8 @@ def get_recipe_detail(recipe_id):
     try:
         cursor.execute('''
             SELECT recipe_id, recipe_name, category, cooking_method,
-                   image_url, instructions, original_text
+                   image_url, instructions, original_text, nutrition_basis,
+                   calories_kcal, carbohydrates_g, protein_g, fat_g, sodium_mg
             FROM recipes
             WHERE recipe_id = %s
         ''', (recipe_id,))

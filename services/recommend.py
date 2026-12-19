@@ -25,6 +25,15 @@ SEARCH_EXCLUSIONS = {
     '고추': {'고추장', '고추기름', '고춧가루'},
 }
 
+BASIC_PANTRY_INGREDIENTS = ('물', '소금', '식용유')
+DEFAULT_SEASONING_NAMES = (
+    '소금', '후추', '설탕', '식용유', '참기름', '간장', '국간장', '진간장',
+    '식초', '고춧가루', '고추장', '된장', '맛술', '마늘',
+)
+SEASONING_SECTION_PATTERN = r'양념|소스|조림장|드레싱|밑간|육수|국물|시즈닝|마리네이드'
+SEASONING_WEIGHT = 0.25
+RELATED_SEASONING_WEIGHT = 0.125
+
 
 def normalize_user_ingredients(names):
     """사용자 입력을 DB와 동일한 표준 식재료명으로 변환한다."""
@@ -61,88 +70,142 @@ def get_recipe_categories():
         conn.close()
 
 
-def recommend_recipes(my_ingredients, limit=20, category=None):
-    """일치율이 높은 레시피와 부족 재료 목록을 반환한다.
-
-    - 재료명 존재 여부만 비교한다. 실제 보유 수량은 계산하지 않는다.
-    - 같은 재료가 한 레시피에 여러 번 나와도 일치율은 한 번만 센다.
-    - 정확히 일치하거나 입력 이름이 포함된 DB 재료를 사용하는 레시피를 찾는다.
-    - 부분 일치 재료는 실제 보유로 표기하지 않고 별도 표시한다.
-    - category가 지정되면 해당 요리 종류만 추천한다.
-    """
+def recommend_recipes(
+    my_ingredients,
+    limit=20,
+    category=None,
+    seasonings=None,
+    assume_basic_pantry=True,
+):
+    '''Rank recipes using full weight for core ingredients and reduced seasoning weight.'''
+    basic_names = set(normalize_user_ingredients(BASIC_PANTRY_INGREDIENTS))
     names = normalize_user_ingredients(my_ingredients)
-    if not names:
+    seasoning_names = normalize_user_ingredients(seasonings or [])
+    if assume_basic_pantry:
+        names = [name for name in names if name not in basic_names]
+        seasoning_names = [name for name in seasoning_names if name not in basic_names]
+    all_names = list(dict.fromkeys([*names, *seasoning_names]))
+    if not all_names:
         return []
     if not isinstance(limit, int) or not 1 <= limit <= 100:
         raise ValueError('limit은 1~100 사이의 정수여야 합니다.')
 
-    # DB 데이터는 변경하지 않고 SQL LIKE로만 검색 범위를 넓힌다.
-    # 예: '간장' 입력 → '진간장', '저염간장'도 검색 후보에 포함된다.
-    # LIKE의 %, _, \ 문자가 검색 패턴으로 해석되지 않도록 이스케이프한다.
-    def escape_like(value):
-        return value.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+    def exact_condition(values):
+        if not values:
+            return "0 = 1", []
+        return (
+            f"i.canonical_name IN ({', '.join(['%s'] * len(values))})",
+            list(values),
+        )
 
-    # 입력 재료마다 LIKE 조건과 제외 조건을 함께 생성한다.
-    # 제외 대상이어도 사용자가 그 이름을 정확히 입력한 경우에는 정상 매칭된다.
-    like_conditions = []
-    like_params = []
-    for name in names:
-        excluded = sorted(SEARCH_EXCLUSIONS.get(name, set()))
-        condition = 'i.canonical_name LIKE %s'
-        like_params.append(f'%{escape_like(name)}%')
-        if excluded:
-            placeholders = ', '.join(['%s'] * len(excluded))
-            condition += f' AND i.canonical_name NOT IN ({placeholders})'
-            like_params.extend(excluded)
-        like_conditions.append(f'({condition})')
+    def related_condition(values):
+        conditions = []
+        params = []
+        for name in values:
+            escaped = name.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
+            condition = "i.canonical_name LIKE %s"
+            params.append(f"%{escaped}%")
+            excluded = sorted(SEARCH_EXCLUSIONS.get(name, set()))
+            if excluded:
+                condition += f" AND i.canonical_name NOT IN ({', '.join(['%s'] * len(excluded))})"
+                params.extend(excluded)
+            conditions.append(f"({condition})")
+        return (" OR ".join(conditions) or "0 = 1"), params
 
-    # 정확 일치는 1점, 이름에 입력한 단어가 포함된 부분 일치는 0.5점.
-    # 정확 일치 재료가 부분 일치에도 중복 집계되지 않게 NOT IN 조건을 둔다.
-    exact_placeholders = ', '.join(['%s'] * len(names))
-    related_conditions = ' OR '.join(like_conditions)
-    related_expression = f"""
-        SUM(CASE
-            WHEN i.canonical_name NOT IN ({exact_placeholders})
-             AND ({related_conditions})
-            THEN 1 ELSE 0
-        END)
-    """
-
+    main_exact, main_exact_params = exact_condition(names)
+    seasoning_exact, seasoning_exact_params = exact_condition(seasoning_names)
+    all_exact, all_exact_params = exact_condition(all_names)
+    main_related, main_related_params = related_condition(names)
+    seasoning_related, seasoning_related_params = related_condition(seasoning_names)
+    all_related, all_related_params = related_condition(all_names)
+    known_seasonings = normalize_user_ingredients(
+        [*DEFAULT_SEASONING_NAMES, *seasoning_names]
+    )
+    seasoning_condition = (
+        "(LOWER(COALESCE(req.section, '')) REGEXP %s OR "
+        f"i.canonical_name IN ({', '.join(['%s'] * len(known_seasonings))}))"
+    )
+    basic_condition = (
+        f"i.canonical_name IN ({', '.join(['%s'] * len(basic_names))})"
+        if assume_basic_pantry else "0 = 1"
+    )
     selected_category = None if category in (None, '', '전체') else category
     category_condition = 'WHERE r.category = %s' if selected_category else ''
 
-    # 동일 레시피에서 같은 식재료는 한 번만 세도록 DISTINCT 적용
-    # 부분 일치 재료를 실제로 '보유'한 것으로 간주하지 않는 것이 핵심이다.
     score_sql = f'''
-        SELECT
-            r.recipe_id,
-            r.recipe_name,
-            r.image_url,
-            COUNT(*) AS total_count,
-            SUM(CASE WHEN i.canonical_name IN ({exact_placeholders}) THEN 1 ELSE 0 END) AS exact_count,
-            {related_expression} AS related_count
-        FROM (
-            SELECT DISTINCT recipe_id, ingredient_id
-            FROM recipe_ingredients
-        ) AS req
-        JOIN recipes AS r ON r.recipe_id = req.recipe_id
-        JOIN ingredients AS i ON i.ingredient_id = req.ingredient_id
-        {category_condition}
-        GROUP BY r.recipe_id, r.recipe_name, r.image_url
-        HAVING exact_count + related_count > 0
-        ORDER BY
-            (exact_count + related_count * 0.5) / total_count DESC,
-            exact_count DESC,
-            related_count DESC,
-            total_count ASC,
-            r.recipe_id ASC
+        WITH ingredient_flags AS (
+            SELECT
+                r.recipe_id,
+                r.recipe_name,
+                r.image_url,
+                i.canonical_name,
+                req.original_name,
+                req.amount,
+                req.section,
+                CASE WHEN {basic_condition} THEN 1 ELSE 0 END AS is_assumed_basic,
+                CASE WHEN {seasoning_condition} THEN 1 ELSE 0 END AS is_seasoning,
+                CASE WHEN {main_exact} THEN 1 ELSE 0 END AS main_exact,
+                CASE WHEN {seasoning_exact} THEN 1 ELSE 0 END AS seasoning_exact,
+                CASE WHEN {main_related} THEN 1 ELSE 0 END AS main_related,
+                CASE WHEN {seasoning_related} THEN 1 ELSE 0 END AS seasoning_related,
+                CASE WHEN {all_exact} THEN 1 ELSE 0 END AS any_exact,
+                CASE WHEN {all_related} THEN 1 ELSE 0 END AS any_related
+            FROM (
+                SELECT recipe_id, ingredient_id, MIN(section) AS section,
+                       MIN(original_name) AS original_name, MIN(amount) AS amount
+                FROM recipe_ingredients
+                GROUP BY recipe_id, ingredient_id
+            ) AS req
+            JOIN recipes AS r ON r.recipe_id = req.recipe_id
+            JOIN ingredients AS i ON i.ingredient_id = req.ingredient_id
+            {category_condition}
+        ), recipe_scores AS (
+            SELECT
+                recipe_id,
+                recipe_name,
+                image_url,
+                SUM(CASE WHEN is_assumed_basic = 1 THEN 0 ELSE 1 END) AS total_count,
+                SUM(CASE WHEN is_assumed_basic = 1 THEN 0 ELSE any_exact END) AS exact_count,
+                SUM(CASE WHEN is_assumed_basic = 1 OR any_exact = 1 THEN 0 ELSE any_related END) AS related_count,
+                SUM(CASE WHEN is_assumed_basic = 1 OR is_seasoning = 1 THEN 0 ELSE main_exact END) AS main_exact_count,
+                SUM(CASE WHEN is_assumed_basic = 1 OR is_seasoning = 1 OR main_exact = 1 THEN 0 ELSE main_related END) AS main_related_count,
+                SUM(CASE WHEN is_assumed_basic = 1 THEN 0 WHEN is_seasoning = 1 THEN {SEASONING_WEIGHT} ELSE 1 END) AS total_weight,
+                SUM(CASE
+                    WHEN is_assumed_basic = 1 THEN 0
+                    WHEN is_seasoning = 1 THEN
+                        CASE WHEN any_exact = 1 THEN {SEASONING_WEIGHT}
+                             WHEN any_related = 1 THEN {RELATED_SEASONING_WEIGHT}
+                             ELSE 0 END
+                    WHEN main_exact = 1 THEN 1
+                    WHEN main_related = 1 THEN 0.5
+                    ELSE 0
+                END) AS matched_weight
+            FROM ingredient_flags
+            GROUP BY recipe_id, recipe_name, image_url
+        )
+        SELECT recipe_id, recipe_name, image_url, total_count, exact_count,
+               related_count, main_exact_count, main_related_count, total_weight, matched_weight
+        FROM recipe_scores
+        WHERE matched_weight > 0 AND total_weight > 0
+        ORDER BY main_exact_count DESC, main_related_count DESC,
+                 matched_weight / total_weight DESC,
+                 exact_count DESC, related_count DESC, total_weight ASC, recipe_id ASC
         LIMIT %s
     '''
 
     conn = get_connection()
     cursor = conn.cursor(dictionary=True)
     try:
-        score_params = list(names) + list(names) + like_params
+        score_params = []
+        if assume_basic_pantry:
+            score_params.extend(basic_names)
+        score_params.extend([SEASONING_SECTION_PATTERN, *known_seasonings])
+        score_params.extend(main_exact_params)
+        score_params.extend(seasoning_exact_params)
+        score_params.extend(main_related_params)
+        score_params.extend(seasoning_related_params)
+        score_params.extend(all_exact_params)
+        score_params.extend(all_related_params)
         if selected_category:
             score_params.append(selected_category)
         score_params.append(limit)
@@ -151,7 +214,6 @@ def recommend_recipes(my_ingredients, limit=20, category=None):
         if not scores:
             return []
 
-        # 상위 추천 레시피들의 재료를 한 번의 쿼리로 조회한다.
         recipe_ids = [row['recipe_id'] for row in scores]
         id_placeholders = ', '.join(['%s'] * len(recipe_ids))
         detail_sql = f'''
@@ -168,63 +230,64 @@ def recommend_recipes(my_ingredients, limit=20, category=None):
         '''
         cursor.execute(detail_sql, tuple(recipe_ids))
         detail_rows = cursor.fetchall()
-
     finally:
         cursor.close()
         conn.close()
 
-    owned = set(names)
-    # 문자열 부분 일치 여부는 Python 상세 목록에서도 SQL과 동일하게 판정한다.
+    owned = set(all_names)
     def is_partial_match(canonical):
         return any(
             name in canonical and canonical not in SEARCH_EXCLUSIONS.get(name, set())
-            for name in names
+            for name in all_names
         )
-    recipes = {}
 
+    recipes = {}
     for row in scores:
         recipe_id = row['recipe_id']
         total = int(row['total_count'])
         exact = int(row['exact_count'])
         similar = int(row['related_count'])
+        total_weight = float(row['total_weight'])
+        matched_weight = float(row['matched_weight'])
         matched = exact + similar
         recipes[recipe_id] = {
             'recipe_id': recipe_id,
             'recipe_name': row['recipe_name'],
             'image_url': row['image_url'],
             'total_count': total,
-            'matched_count': matched,  # 검색에 일치한 수(정확+유사)
-            'exact_count': exact,  # 실제 보유한 수
-            'related_count': similar,  # 부분 일치로만 찾은 재료 수
+            'matched_count': matched,
+            'exact_count': exact,
+            'related_count': similar,
             'missing_count': total - matched,
-            'match_rate': round((exact + similar * 0.5) / total * 100, 1),
+            'match_rate': round(matched_weight / total_weight * 100, 1),
             'matched_ingredients': [],
             'related_ingredients': [],
             'missing_ingredients': [],
             'ingredient_details': [],
         }
 
-    # 한 레시피에 같은 재료가 반복되어도 보유/부족 목록에는 한 번만 넣는다.
     seen_by_recipe = {recipe_id: set() for recipe_id in recipe_ids}
     for ing in detail_rows:
         recipe_id = ing['recipe_id']
         canonical = ing['canonical_name']
+        is_assumed_basic = assume_basic_pantry and canonical in basic_names
         is_owned = canonical in owned
         is_related = not is_owned and is_partial_match(canonical)
+        status = '기본 재료 가정' if is_assumed_basic else ('보유' if is_owned else ('부분 일치' if is_related else '부족'))
         recipes[recipe_id]['ingredient_details'].append({
             'canonical_name': canonical,
             'original_name': ing['original_name'],
             'amount': ing['amount'],
             'section': ing['section'],
-            'status': '보유' if is_owned else ('유사' if is_related else '부족'),
+            'status': status,
         })
-
+        if is_assumed_basic:
+            continue
         if canonical not in seen_by_recipe[recipe_id]:
             key = 'matched_ingredients' if is_owned else ('related_ingredients' if is_related else 'missing_ingredients')
             recipes[recipe_id][key].append(canonical)
             seen_by_recipe[recipe_id].add(canonical)
 
-    # ORDER BY로 정렬된 순서를 보존한다.
     return [recipes[recipe_id] for recipe_id in recipe_ids]
 
 

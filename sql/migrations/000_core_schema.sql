@@ -9,6 +9,12 @@ CREATE TABLE IF NOT EXISTS recipes (
     image_url TEXT COLLATE utf8mb4_unicode_ci,
     instructions JSON DEFAULT NULL,
     original_text TEXT COLLATE utf8mb4_unicode_ci,
+    nutrition_basis VARCHAR(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+    calories_kcal DECIMAL(10,2) DEFAULT NULL,
+    carbohydrates_g DECIMAL(10,2) DEFAULT NULL,
+    protein_g DECIMAL(10,2) DEFAULT NULL,
+    fat_g DECIMAL(10,2) DEFAULT NULL,
+    sodium_mg DECIMAL(10,2) DEFAULT NULL,
     PRIMARY KEY (recipe_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

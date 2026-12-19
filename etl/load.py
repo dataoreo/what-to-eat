@@ -6,6 +6,7 @@
 
 import json
 import sys
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -83,6 +84,12 @@ def prepare_data(raw_recipes, normalized_recipes):
             raw.get('ATT_FILE_NO_MAIN') or raw.get('ATT_FILE_NO_MK') or None,
             json.dumps(instructions, ensure_ascii=False),
             raw.get('RCP_PARTS_DTLS') or None,
+            (raw.get('INFO_WGT') or '').strip() or None,
+            _nutrition_number(raw.get('INFO_ENG')),
+            _nutrition_number(raw.get('INFO_CAR')),
+            _nutrition_number(raw.get('INFO_PRO')),
+            _nutrition_number(raw.get('INFO_FAT')),
+            _nutrition_number(raw.get('INFO_NA')),
         ))
 
         # 같은 식재료가 레시피에 여러 번 나와도 연결 기록은 보존한다.
@@ -105,6 +112,17 @@ def prepare_data(raw_recipes, normalized_recipes):
             ))
 
     return recipe_rows, sorted(ingredient_names), link_rows, skipped
+
+
+def _nutrition_number(value):
+    """Convert a numeric source field to Decimal, preserving missing values."""
+    if value is None or not str(value).strip():
+        return None
+    try:
+        number = Decimal(str(value).strip().replace(',', ''))
+    except InvalidOperation:
+        return None
+    return number if number.is_finite() else None
 
 
 def load_to_mysql(recipe_rows, ingredient_names, link_rows):
@@ -130,8 +148,9 @@ def load_to_mysql(recipe_rows, ingredient_names, link_rows):
         # 레시피 기본 정보 저장
         cursor.executemany('''
             INSERT INTO recipes
-                (recipe_id, recipe_name, category, cooking_method, image_url, instructions, original_text)
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
+                (recipe_id, recipe_name, category, cooking_method, image_url, instructions, original_text,
+                 nutrition_basis, calories_kcal, carbohydrates_g, protein_g, fat_g, sodium_mg)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
         ''', recipe_rows)
 
         # 표준화된 식재료명은 한 번씩만 저장
