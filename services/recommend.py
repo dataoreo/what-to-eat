@@ -10,6 +10,7 @@
 
 from services.db import get_connection
 from pathlib import Path
+import re
 
 
 # 프로젝트 폴더를 기준으로 .env와 표준화 코드를 찾는다.
@@ -20,6 +21,7 @@ from etl.normalize_ingredients import normalize
 
 # 부분 일치 검색에서만 제외할 가공품 목록
 SEARCH_EXCLUSIONS = {
+    '고구마': {'고구마칩'},
     '두부': {'두부면', '두부과자'},
     '마늘': {'마늘기름', '마늘가루'},
     '고추': {'고추장', '고추기름', '고춧가루'},
@@ -203,7 +205,6 @@ def recommend_recipes(
         FROM recipe_scores
         WHERE matched_weight > 0 AND total_weight > 0
         ORDER BY {order_clause}
-        LIMIT %s
     '''
 
     conn = get_connection()
@@ -221,7 +222,6 @@ def recommend_recipes(
         score_params.extend(all_related_params)
         if selected_category:
             score_params.append(selected_category)
-        score_params.append(limit)
         cursor.execute(score_sql, tuple(score_params))
         scores = cursor.fetchall()
         if not scores:
@@ -247,62 +247,188 @@ def recommend_recipes(
         cursor.close()
         conn.close()
 
-    owned = set(all_names)
-    def is_partial_match(canonical):
-        return any(
-            name in canonical and canonical not in SEARCH_EXCLUSIONS.get(name, set())
-            for name in all_names
-        )
+    known_seasonings_set = set(known_seasonings)
+    recipe_rows = {}
+    requirements_by_recipe = {recipe_id: [] for recipe_id in recipe_ids}
+    details_by_recipe = {recipe_id: [] for recipe_id in recipe_ids}
+    seen_by_recipe = {recipe_id: set() for recipe_id in recipe_ids}
 
-    recipes = {}
     for row in scores:
         recipe_id = row['recipe_id']
-        total = int(row['total_count'])
-        exact = int(row['exact_count'])
-        similar = int(row['related_count'])
-        total_weight = float(row['total_weight'])
-        matched_weight = float(row['matched_weight'])
-        matched = exact + similar
-        recipes[recipe_id] = {
-            'recipe_id': recipe_id,
-            'recipe_name': row['recipe_name'],
-            'category': row['category'],
-            'image_url': row['image_url'],
-            'total_count': total,
-            'matched_count': matched,
-            'exact_count': exact,
-            'related_count': similar,
-            'missing_count': total - matched,
-            'match_rate': round(matched_weight / total_weight * 100, 1),
-            'matched_ingredients': [],
-            'related_ingredients': [],
-            'missing_ingredients': [],
-            'ingredient_details': [],
-        }
+        recipe_rows[recipe_id] = row
 
-    seen_by_recipe = {recipe_id: set() for recipe_id in recipe_ids}
     for ing in detail_rows:
         recipe_id = ing['recipe_id']
         canonical = ing['canonical_name']
+        if not canonical or canonical in seen_by_recipe[recipe_id]:
+            continue
+        seen_by_recipe[recipe_id].add(canonical)
+
+        section = ing['section'] or ''
         is_assumed_basic = assume_basic_pantry and canonical in basic_names
-        is_owned = canonical in owned
-        is_related = not is_owned and is_partial_match(canonical)
-        status = '기본 재료 가정' if is_assumed_basic else ('보유' if is_owned else ('부분 일치' if is_related else '부족'))
-        recipes[recipe_id]['ingredient_details'].append({
+        is_seasoning = (
+            bool(re.search(SEASONING_SECTION_PATTERN, section))
+            or canonical in known_seasonings_set
+        )
+        detail = {
             'canonical_name': canonical,
             'original_name': ing['original_name'],
             'amount': ing['amount'],
             'section': ing['section'],
-            'status': status,
-        })
-        if is_assumed_basic:
-            continue
-        if canonical not in seen_by_recipe[recipe_id]:
-            key = 'matched_ingredients' if is_owned else ('related_ingredients' if is_related else 'missing_ingredients')
-            recipes[recipe_id][key].append(canonical)
-            seen_by_recipe[recipe_id].add(canonical)
+            'status': '\uae30\ubcf8 \uc7ac\ub8cc \uac00\uc815' if is_assumed_basic else '\ubd80\uc871',
+        }
+        details_by_recipe[recipe_id].append(detail)
+        if not is_assumed_basic:
+            requirements_by_recipe[recipe_id].append({
+                'canonical_name': canonical,
+                'is_seasoning': is_seasoning,
+                'detail': detail,
+                'status': 'missing',
+            })
 
-    return [recipes[recipe_id] for recipe_id in recipe_ids]
+    results = []
+    for recipe_id in recipe_ids:
+        requirements = requirements_by_recipe[recipe_id]
+        available_names = set(all_names)
+
+        # Reserve exact matches first so one pantry item cannot satisfy two recipe requirements.
+        for requirement in requirements:
+            canonical = requirement['canonical_name']
+            if canonical in available_names:
+                requirement['status'] = 'exact'
+                available_names.remove(canonical)
+
+        related_candidates = {}
+        for index, requirement in enumerate(requirements):
+            if requirement['status'] != 'missing':
+                continue
+            canonical = requirement['canonical_name']
+            related_candidates[index] = sorted(
+                (
+                    name for name in available_names
+                    if name in canonical
+                    and canonical not in SEARCH_EXCLUSIONS.get(name, set())
+                ),
+                key=lambda name: (-len(name), all_names.index(name)),
+            )
+
+        # Match remaining items one-to-one. Main ingredients get priority over seasonings;
+        # constrained requirements are assigned first to avoid wasting a pantry item.
+        assigned_name_to_requirement = {}
+
+        def assign_related(index, visited_names):
+            for name in related_candidates.get(index, []):
+                if name in visited_names:
+                    continue
+                visited_names.add(name)
+                previous = assigned_name_to_requirement.get(name)
+                if previous is None or assign_related(previous, visited_names):
+                    assigned_name_to_requirement[name] = index
+                    return True
+            return False
+
+        related_order = sorted(
+            related_candidates,
+            key=lambda index: (
+                requirements[index]['is_seasoning'],
+                len(related_candidates[index]),
+                index,
+            ),
+        )
+        for index in related_order:
+            assign_related(index, set())
+        for index in assigned_name_to_requirement.values():
+            requirements[index]['status'] = 'related'
+
+        exact_count = related_count = main_exact_count = main_related_count = 0
+        matched_weight = 0.0
+        total_weight = 0.0
+        matched_ingredients = []
+        related_ingredients = []
+        missing_ingredients = []
+
+        for requirement in requirements:
+            canonical = requirement['canonical_name']
+            is_seasoning = requirement['is_seasoning']
+            detail = requirement['detail']
+            status = requirement['status']
+            detail['status'] = {
+                'exact': '\ubcf4\uc720',
+                'related': '\ubd80\ubd84 \uc77c\uce58',
+                'missing': '\ubd80\uc871',
+            }[status]
+            total_weight += SEASONING_WEIGHT if is_seasoning else 1.0
+
+            if status == 'exact':
+                exact_count += 1
+                matched_ingredients.append(canonical)
+                weight = SEASONING_WEIGHT if is_seasoning else 1.0
+                matched_weight += weight
+                if not is_seasoning:
+                    main_exact_count += 1
+            elif status == 'related':
+                related_count += 1
+                related_ingredients.append(canonical)
+                weight = RELATED_SEASONING_WEIGHT if is_seasoning else 0.5
+                matched_weight += weight
+                if not is_seasoning:
+                    main_related_count += 1
+            else:
+                missing_ingredients.append(canonical)
+
+        total_count = len(requirements)
+        matched_count = exact_count + related_count
+        if matched_weight <= 0 or total_weight <= 0:
+            continue
+
+        result = {
+            'recipe_id': recipe_id,
+            'recipe_name': recipe_rows[recipe_id]['recipe_name'],
+            'category': recipe_rows[recipe_id]['category'],
+            'image_url': recipe_rows[recipe_id]['image_url'],
+            'total_count': total_count,
+            'matched_count': matched_count,
+            'exact_count': exact_count,
+            'related_count': related_count,
+            'missing_count': total_count - matched_count,
+            'match_rate': round(matched_weight / total_weight * 100, 1),
+            'matched_ingredients': matched_ingredients,
+            'related_ingredients': related_ingredients,
+            'missing_ingredients': missing_ingredients,
+            'ingredient_details': details_by_recipe[recipe_id],
+            '_main_exact_count': main_exact_count,
+            '_main_related_count': main_related_count,
+            '_total_weight': total_weight,
+        }
+        results.append(result)
+
+    if sort_by == 'fewest_missing':
+        results.sort(key=lambda recipe: (
+            recipe['missing_count'],
+            -recipe['_main_exact_count'],
+            -recipe['_main_related_count'],
+            -recipe['match_rate'],
+            -recipe['exact_count'],
+            -recipe['related_count'],
+            recipe['_total_weight'],
+            recipe['recipe_id'],
+        ))
+    else:
+        results.sort(key=lambda recipe: (
+            -recipe['_main_exact_count'],
+            -recipe['_main_related_count'],
+            -recipe['match_rate'],
+            -recipe['exact_count'],
+            -recipe['related_count'],
+            recipe['_total_weight'],
+            recipe['recipe_id'],
+        ))
+
+    for recipe in results:
+        recipe.pop('_main_exact_count')
+        recipe.pop('_main_related_count')
+        recipe.pop('_total_weight')
+    return results[:limit]
 
 
 if __name__ == '__main__':
