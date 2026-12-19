@@ -25,7 +25,7 @@ SEARCH_EXCLUSIONS = {
     '고추': {'고추장', '고추기름', '고춧가루'},
 }
 
-BASIC_PANTRY_INGREDIENTS = ('물', '소금', '식용유')
+BASIC_PANTRY_INGREDIENTS = ('물',)
 DEFAULT_SEASONING_NAMES = (
     '소금', '후추', '설탕', '식용유', '참기름', '간장', '국간장', '진간장',
     '식초', '고춧가루', '고추장', '된장', '맛술', '마늘',
@@ -76,6 +76,7 @@ def recommend_recipes(
     category=None,
     seasonings=None,
     assume_basic_pantry=True,
+    sort_by='match',
 ):
     '''Rank recipes using full weight for core ingredients and reduced seasoning weight.'''
     basic_names = set(normalize_user_ingredients(BASIC_PANTRY_INGREDIENTS))
@@ -89,6 +90,8 @@ def recommend_recipes(
         return []
     if not isinstance(limit, int) or not 1 <= limit <= 100:
         raise ValueError('limit은 1~100 사이의 정수여야 합니다.')
+    if sort_by not in {'match', 'fewest_missing'}:
+        raise ValueError('sort_by must be match or fewest_missing.')
 
     def exact_condition(values):
         if not values:
@@ -131,12 +134,23 @@ def recommend_recipes(
     )
     selected_category = None if category in (None, '', '전체') else category
     category_condition = 'WHERE r.category = %s' if selected_category else ''
+    order_clause = (
+        'total_count - exact_count - related_count ASC, '
+        'main_exact_count DESC, main_related_count DESC, '
+        'matched_weight / total_weight DESC, exact_count DESC, related_count DESC, '
+        'total_weight ASC, recipe_id ASC'
+        if sort_by == 'fewest_missing' else
+        'main_exact_count DESC, main_related_count DESC, '
+        'matched_weight / total_weight DESC, exact_count DESC, related_count DESC, '
+        'total_weight ASC, recipe_id ASC'
+    )
 
     score_sql = f'''
         WITH ingredient_flags AS (
             SELECT
                 r.recipe_id,
                 r.recipe_name,
+                r.category,
                 r.image_url,
                 i.canonical_name,
                 req.original_name,
@@ -163,6 +177,7 @@ def recommend_recipes(
             SELECT
                 recipe_id,
                 recipe_name,
+                category,
                 image_url,
                 SUM(CASE WHEN is_assumed_basic = 1 THEN 0 ELSE 1 END) AS total_count,
                 SUM(CASE WHEN is_assumed_basic = 1 THEN 0 ELSE any_exact END) AS exact_count,
@@ -181,15 +196,13 @@ def recommend_recipes(
                     ELSE 0
                 END) AS matched_weight
             FROM ingredient_flags
-            GROUP BY recipe_id, recipe_name, image_url
+            GROUP BY recipe_id, recipe_name, category, image_url
         )
-        SELECT recipe_id, recipe_name, image_url, total_count, exact_count,
+        SELECT recipe_id, recipe_name, category, image_url, total_count, exact_count,
                related_count, main_exact_count, main_related_count, total_weight, matched_weight
         FROM recipe_scores
         WHERE matched_weight > 0 AND total_weight > 0
-        ORDER BY main_exact_count DESC, main_related_count DESC,
-                 matched_weight / total_weight DESC,
-                 exact_count DESC, related_count DESC, total_weight ASC, recipe_id ASC
+        ORDER BY {order_clause}
         LIMIT %s
     '''
 
@@ -253,6 +266,7 @@ def recommend_recipes(
         recipes[recipe_id] = {
             'recipe_id': recipe_id,
             'recipe_name': row['recipe_name'],
+            'category': row['category'],
             'image_url': row['image_url'],
             'total_count': total,
             'matched_count': matched,

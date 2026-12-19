@@ -127,6 +127,7 @@ def _bridge_script() -> str:
         ingredients:Array.isArray(items) ? [...items] : [],
         seasonings:[...selectedSeasonings],
         assume_basic_pantry:assumeBasicPantry,
+        sort_by:document.getElementById('recommend-sort')?.value || 'match',
         category:typeof category === 'string' ? category : '전체',
         ...extra}
     });
@@ -186,8 +187,9 @@ def _bridge_script() -> str:
     return `<strong>필요 재료</strong><div>${ingredientHtml}</div>
       <strong style="display:block;margin-top:12px">조리 순서</strong>${stepsHtml}${nutritionHtml}`;
   };
-  const renderDetail = detail => {
+  const renderDetail = (detail, showPhoto = false) => {
     if (!detail) return renderDetailBody(detail);
+    if (!showPhoto) return renderDetailBody(detail);
     const recipeId = String(detail.recipe_id ?? '');
     const imageSource = window.recipeThumbnails?.[recipeId] || detail.image_url || '';
     const hasImage = /^(https?:\/\/|\.\/recipe-thumbnails\/)/i.test(imageSource)
@@ -226,7 +228,7 @@ def _bridge_script() -> str:
     const favoriteButton = `<button class="favorite-toggle${isFavorite ? ' is-favorite' : ''}" type="button" data-favorite-recipe-id="${escapeHtml(id)}" aria-pressed="${isFavorite}">${isFavorite ? '\u2665 \uc990\uaca8\ucc3e\uae30 \ud574\uc81c' : '\u2661 \uc990\uaca8\ucc3e\uae30'}</button>`;
     const detailsButton = `<button class="details" type="button" data-recipe-id="${escapeHtml(id)}">재료와 조리 순서 보기 +</button>`;
     const actionHtml = kind === 'favorite'
-      ? `<div class="recipe-card-actions">${detailsButton}${favoriteButton}</div>`
+      ? `<div class="recipe-card-actions">${favoriteButton}${detailsButton}</div>`
       : `${favoriteButton}${detailsButton}`;
     return `<article class="result">
       <div class="result-top"><div><h3>${escapeHtml(name)}</h3><div class="meta">${escapeHtml(type)}${method}</div></div>${scoreHtml}</div>
@@ -442,6 +444,7 @@ def _bridge_script() -> str:
   favoritesNav.setAttribute('aria-controls', 'my-favorites');
   favoritesNav.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><span>즐겨찾기</span>';
   if (footerNav) footerNav.appendChild(favoritesNav);
+  document.querySelector('.head-mark')?.addEventListener('click', () => window.setTab?.('favorites'));
   const searchPage = document.getElementById('search-page');
   if (searchPage?.parentElement) searchPage.insertAdjacentElement('afterend', favoritesPage);
   let favoriteRecipes = [];
@@ -457,6 +460,7 @@ def _bridge_script() -> str:
       const targetTab = tab === 'favorites' ? 'reco' : tab;
       const result = originalSetTab.call(this, targetTab, ...args);
       favoritesPage.classList.toggle('hidden', tab !== 'favorites');
+      document.querySelector('.phone')?.classList.toggle('favorites-view', tab === 'favorites');
       if (tab === 'favorites') {
         document.getElementById('recommend-page')?.classList.add('hidden');
         document.getElementById('search-page')?.classList.add('hidden');
@@ -581,7 +585,7 @@ def _bridge_script() -> str:
         </summary>
         <label class="seasoning-basic-pantry">
           <input type="checkbox" data-assume-basic ${assumeBasicPantry ? 'checked' : ''}>
-          <span>물·소금·식용유는 있다고 가정</span>
+          <span>물은 있다고 가정</span>
         </label>
         <div class="seasoning-options">${options.map(name => customSeasonings.includes(name)
         ? `<div class="seasoning-option">
@@ -751,7 +755,12 @@ def _bridge_script() -> str:
     showMessage('results', '레시피를 찾고 있어요...');
     request('recommend');
   };
+  document.getElementById('recommend-sort')?.addEventListener('change', () => {
+    if (suggested) window.showRecommendations();
+  });
   window.browseAllRecipes = function(page = 1) {
+    const searchInput = document.getElementById('recipe-query');
+    if (searchInput) searchInput.value = '';
     showMessage('search-results', '전체 레시피를 불러오는 중…');
     request('browse', {page});
   };
@@ -811,9 +820,11 @@ def _bridge_script() -> str:
     if (!panel) return;
     if (panel.classList.contains('open')) {
       panel.classList.remove('open');
+      button.textContent = '재료와 조리 순서 보기 +';
       return;
     }
     panel.classList.add('open');
+    button.textContent = '재료와 조리 순서 접기 −';
     if (panel.dataset.loaded === 'yes') return;
     panel.textContent = '상세 정보를 불러오는 중...';
     const detailKey = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
@@ -868,7 +879,7 @@ def _bridge_script() -> str:
         if (heroRecipeDetailKey && reply.detail_key === heroRecipeDetailKey) {
           heroRecipeModalContent.innerHTML = reply.error
             ? `<div class="empty" style="color:#b33131">${escapeHtml(reply.error)}</div>`
-            : renderDetail(reply.detail);
+            : renderDetail(reply.detail, true);
         } else {
           const panel = [...document.querySelectorAll('.details-content[data-recipe-id]')]
             .find(el => reply.detail_key
@@ -917,6 +928,9 @@ def _component_page(source_html: str) -> Path:
 .hero {height:182px !important; min-height:182px !important; max-height:182px !important; box-sizing:border-box !important;}
 .hero.hero-show-favorite > .copy,
 .hero.hero-show-favorite > img {display:none !important;}
+.phone.favorites-view .hero, .phone.favorites-view .tabs {display:none !important;}
+.sort-control {display:flex; justify-content:flex-end; align-items:center; gap:7px; margin:16px 0 0; color:#777; font-size:12px;}
+.sort-control select {max-width:175px; padding:7px 9px; border:1px solid #e6e4df; border-radius:9px; background:#fff; color:#333; font:inherit;}
 .hero-favorite-content {display:none;}
 .hero-favorite-content.hero-slide-from-right {animation:heroSlideFromRight .36s ease both;}
 .hero-favorite-content.hero-slide-from-left {animation:heroSlideFromLeft .36s ease both;}
@@ -1182,6 +1196,7 @@ def _component_page(source_html: str) -> Path:
 /* Slightly enlarge dashboard typography while leaving the cream hero banner unchanged. */
 .phone-head .wordmark {font-size:21px !important;}
 .phone-head .head-mark {font-size:19px !important;}
+.phone-head button.head-mark {padding:0; background:#fff; color:#282720; cursor:pointer;}
 .tabs .tab {font-size:16px !important;}
 .section-label {font-size:21px !important;}
 .section-note {font-size:14px !important;}
@@ -1541,12 +1556,16 @@ def _run_backend(event: dict) -> dict:
             assume_basic_pantry = event.get("assume_basic_pantry", True)
             if not isinstance(assume_basic_pantry, bool):
                 raise ValueError("Basic pantry preference must be a boolean.")
+            sort_by = event.get("sort_by", "match")
+            if sort_by not in {"match", "fewest_missing"}:
+                raise ValueError("Unsupported recipe sort order.")
             recipes = recommend_recipes(
                 ingredients,
                 limit=20,
                 category=category,
                 seasonings=seasonings,
                 assume_basic_pantry=assume_basic_pantry,
+                sort_by=sort_by,
             )
             return _json_safe({
                 "nonce": nonce,

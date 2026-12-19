@@ -27,7 +27,14 @@ def search_recipes(keyword, category=None, limit=30):
     if category not in (None, '', '전체'):
         sql += ' AND category = %s'
         params.append(category)
-    sql += ' ORDER BY recipe_name ASC, recipe_id ASC LIMIT %s'
+    sql += ''' ORDER BY
+        CASE WHEN recipe_name = %s THEN 0
+             WHEN recipe_name LIKE %s THEN 1
+             ELSE 2 END,
+        LOCATE(%s, recipe_name) ASC,
+        recipe_name ASC, recipe_id ASC
+        LIMIT %s'''
+    params.extend([keyword, f'{escaped}%', keyword])
     params.append(limit)
 
     conn = get_connection()
