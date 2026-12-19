@@ -848,7 +848,12 @@ def _bridge_script() -> str:
           return;
         }
         const savedIngredients = Array.isArray(reply.ingredients) ? reply.ingredients : [];
-        items.splice(0, items.length, ...savedIngredients);
+        const legacyDemoIngredients = ['\ub2ec\uac40', '\uc591\ud30c', '\ub450\ubd80'];
+        const isLegacyDemoPantry = savedIngredients.length === legacyDemoIngredients.length
+          && savedIngredients.every((name, index) => name === legacyDemoIngredients[index]);
+        const restoredIngredients = isLegacyDemoPantry ? [] : savedIngredients;
+        items.splice(0, items.length, ...restoredIngredients);
+        if (isLegacyDemoPantry) request('save_ingredients', {ingredients:[]});
         if (typeof window.renderItems === 'function') window.renderItems();
         favoriteIds = new Set((reply.favorite_ids || []).map(String));
         favoriteRecipes = reply.favorite_recipes || [];
@@ -929,7 +934,7 @@ def _component_page(source_html: str) -> Path:
 .hero.hero-show-favorite > .copy,
 .hero.hero-show-favorite > img {display:none !important;}
 .phone.favorites-view .hero, .phone.favorites-view .tabs {display:none !important;}
-.sort-control {display:flex; justify-content:flex-end; align-items:center; gap:7px; margin:16px 0 0; color:#777; font-size:12px;}
+.sort-control {display:flex; justify-content:flex-end; align-items:center; gap:7px; margin:16px 0 16px; color:#777; font-size:12px;}
 .sort-control select {max-width:175px; padding:7px 9px; border:1px solid #e6e4df; border-radius:9px; background:#fff; color:#333; font:inherit;}
 .hero-favorite-content {display:none;}
 .hero-favorite-content.hero-slide-from-right {animation:heroSlideFromRight .36s ease both;}
@@ -1545,7 +1550,12 @@ def _run_backend(event: dict) -> dict:
             return _json_safe({"nonce": nonce, "kind": "favorite_toggled", **result})
 
         if kind == "recommend":
-            from services.recommend import recommend_recipes
+            import importlib
+            import services.recommend as recommend_service
+
+            # Streamlit may rerun this app without unloading imported service modules.
+            recommend_service = importlib.reload(recommend_service)
+            recommend_recipes = recommend_service.recommend_recipes
 
             ingredients = event.get("ingredients", [])
             if not isinstance(ingredients, list):
