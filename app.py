@@ -102,6 +102,18 @@ def _bridge_script() -> str:
   const send = (type, data = {}) => window.parent.postMessage(
     {isStreamlitMessage:true, type, ...data}, '*'
   );
+  const updateComponentFrameHeight = () => {
+    const isMobile = window.matchMedia('(max-width: 730px)').matches;
+    const contentHeight = Math.max(
+      document.documentElement.scrollHeight,
+      document.body?.scrollHeight || 0,
+      window.innerHeight
+    );
+    send('streamlit:setFrameHeight', {
+      height:Math.ceil(isMobile ? contentHeight : window.innerHeight)
+    });
+  };
+  const scheduleComponentFrameHeight = () => requestAnimationFrame(updateComponentFrameHeight);
   const escapeHtml = value => String(value ?? '').replace(/[&<>\"']/g, ch => ({
     '&':'&amp;', '<':'&lt;', '>':'&gt;', '\"':'&quot;', "'":'&#39;'
   }[ch]));
@@ -869,11 +881,21 @@ def _bridge_script() -> str:
         }
       }
     }
-    send('streamlit:setFrameHeight', {height:window.innerHeight});
+    scheduleComponentFrameHeight();
   });
-  window.addEventListener('resize', () => send('streamlit:setFrameHeight', {height:window.innerHeight}));
+  window.addEventListener('resize', scheduleComponentFrameHeight);
+  if (window.ResizeObserver) {
+    const frameHeightObserver = new ResizeObserver(scheduleComponentFrameHeight);
+    frameHeightObserver.observe(document.documentElement);
+    if (document.body) frameHeightObserver.observe(document.body);
+  }
+  if (window.MutationObserver && document.body) {
+    new MutationObserver(scheduleComponentFrameHeight).observe(document.body, {
+      childList:true, subtree:true, attributes:true
+    });
+  }
   send('streamlit:componentReady', {apiVersion:1});
-  send('streamlit:setFrameHeight', {height:window.innerHeight});
+  scheduleComponentFrameHeight();
   renderHeroCarousel();
   renderMyFavorites();
   setTimeout(() => request('load_user_state'), 0);
@@ -1632,11 +1654,21 @@ header[data-testid="stHeader"], [data-testid="stToolbar"],
 [data-testid="stDecoration"], footer {display:none !important;}
 [data-testid="stMainBlockContainer"] {max-width:none !important;}
 [data-testid="stElementContainer"]:has(iframe), [data-testid="stIFrame"] {
-  width:100% !important; height:100dvh !important; min-height:100dvh !important;
-  max-height:100dvh !important; overflow:hidden !important;
+  width:100% !important; overflow:hidden !important;
 }
-iframe {display:block !important; width:100% !important; height:100dvh !important;
-  min-height:100dvh !important; max-height:100dvh !important; border:0 !important;}
+iframe {display:block !important; width:100% !important; border:0 !important;}
+@media (max-width:730px) {
+  html, body, #root, [data-testid="stAppViewContainer"],
+  [data-testid="stMain"], [data-testid="stMainBlockContainer"],
+  [data-testid="stVerticalBlock"] {
+    height:auto !important; min-height:100dvh !important; max-height:none !important;
+    overflow:visible !important;
+  }
+  [data-testid="stElementContainer"]:has(iframe), [data-testid="stIFrame"] {
+    height:auto !important; min-height:100dvh !important; max-height:none !important;
+    overflow:visible !important;
+  }
+}
 </style>""",
     unsafe_allow_html=True,
 )
