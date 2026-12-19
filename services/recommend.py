@@ -8,11 +8,8 @@
     recipes = recommend_recipes(['계란', '연두부', '칵테일새우'])
 """
 
-import os
+from services.db import get_connection
 from pathlib import Path
-
-import mysql.connector
-from dotenv import load_dotenv
 
 
 # 프로젝트 폴더를 기준으로 .env와 표준화 코드를 찾는다.
@@ -45,19 +42,6 @@ def normalize_user_ingredients(names):
             seen.add(canonical)
 
     return result
-
-
-def get_connection():
-    """.env에서 접속 정보를 읽어 MySQL 연결을 생성한다."""
-    load_dotenv(ENV_PATH)
-    return mysql.connector.connect(
-        host=os.getenv('DB_HOST', '127.0.0.1'),
-        port=int(os.getenv('DB_PORT', '3306')),
-        user=os.getenv('DB_USER', 'root'),
-        password=os.getenv('DB_PASSWORD'),
-        database=os.getenv('DB_NAME', 'what_to_eat'),
-        charset='utf8mb4',
-    )
 
 
 def get_recipe_categories():

@@ -5,13 +5,15 @@
 """
 
 import json
-import os
+import sys
 from pathlib import Path
 
-import mysql.connector
-from dotenv import load_dotenv
-
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from services.db import get_connection, get_database_settings
+
 RAW_PATH = PROJECT_ROOT / 'data/raw/recipes_raw.json'
 NORMALIZED_PATH = PROJECT_ROOT / 'data/processed/ingredients_normalized.json'
 ENV_PATH = PROJECT_ROOT / '.env'
@@ -106,25 +108,13 @@ def prepare_data(raw_recipes, normalized_recipes):
 
 
 def load_to_mysql(recipe_rows, ingredient_names, link_rows):
-    load_dotenv(ENV_PATH)
-    password = os.getenv('DB_PASSWORD')
-    if password is None:
-        raise ValueError('.env에 DB_PASSWORD가 없습니다.')
-
-    config = {
-        'host': os.getenv('DB_HOST', '127.0.0.1'),
-        'port': int(os.getenv('DB_PORT', '3306')),
-        'user': os.getenv('DB_USER', 'root'),
-        'password': password,
-        'database': os.getenv('DB_NAME', 'what_to_eat'),
-        'charset': 'utf8mb4',
-    }
+    config = get_database_settings()
 
     # 실수로 다른 데이터베이스의 내용을 삭제하지 않도록 DB 이름을 확인한다.
     if config['database'] != 'what_to_eat':
         raise ValueError('이 전체 적재 스크립트는 what_to_eat 데이터베이스에서만 실행할 수 있습니다.')
 
-    conn = mysql.connector.connect(**config)
+    conn = get_connection()
     cursor = conn.cursor()
 
     try:

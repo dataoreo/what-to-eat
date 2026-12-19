@@ -2,12 +2,11 @@
 from __future__ import annotations
 
 import logging
-import os
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import azure.functions as func
-import mysql.connector
+from services.db import get_connection
 
 
 app = func.FunctionApp()
@@ -15,18 +14,7 @@ SEOUL_TIMEZONE = ZoneInfo("Asia/Seoul")
 
 
 def _database_connection():
-    required = ("DB_HOST", "DB_USER", "DB_PASSWORD", "DB_NAME")
-    missing = [name for name in required if not os.getenv(name)]
-    if missing:
-        raise RuntimeError(f"Missing required database settings: {', '.join(missing)}")
-    return mysql.connector.connect(
-        host=os.environ["DB_HOST"],
-        port=int(os.getenv("DB_PORT", "3306")),
-        user=os.environ["DB_USER"],
-        password=os.environ["DB_PASSWORD"],
-        database=os.environ["DB_NAME"],
-        charset="utf8mb4",
-    )
+    return get_connection()
 
 
 def refresh_daily_favorite_rankings() -> dict:

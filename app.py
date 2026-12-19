@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import base64
 import json
+import logging
 import shutil
 import tempfile
+import time
 from pathlib import Path
 
 import streamlit as st
@@ -1412,6 +1414,7 @@ def _json_safe(value):
 
 
 def _run_backend(event: dict) -> dict:
+    request_started = time.perf_counter()
     nonce = str(event.get("nonce", ""))
     kind = event.get("kind")
     category = event.get("category")
@@ -1527,6 +1530,11 @@ def _run_backend(event: dict) -> dict:
 
         raise ValueError(f"Unsupported request type: {kind}")
     except Exception as exc:
+        logging.getLogger(__name__).exception(
+            "Backend request failed: kind=%s elapsed_ms=%.0f",
+            kind,
+            (time.perf_counter() - request_started) * 1000,
+        )
         return {
             "nonce": nonce,
             "kind": {
@@ -1538,6 +1546,12 @@ def _run_backend(event: dict) -> dict:
             "detail_key": event.get("detail_key"),
             "error": str(exc),
         }
+    finally:
+        logging.getLogger(__name__).info(
+            "Backend request completed: kind=%s elapsed_ms=%.0f",
+            kind,
+            (time.perf_counter() - request_started) * 1000,
+        )
 
 
 st.set_page_config(
