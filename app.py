@@ -444,7 +444,6 @@ def _bridge_script() -> str:
   favoritesNav.setAttribute('aria-controls', 'my-favorites');
   favoritesNav.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></svg><span>즐겨찾기</span>';
   if (footerNav) footerNav.appendChild(favoritesNav);
-  document.querySelector('.head-mark')?.addEventListener('click', () => window.setTab?.('favorites'));
   const searchPage = document.getElementById('search-page');
   if (searchPage?.parentElement) searchPage.insertAdjacentElement('afterend', favoritesPage);
   let favoriteRecipes = [];
@@ -1200,8 +1199,6 @@ def _component_page(source_html: str) -> Path:
 }
 /* Slightly enlarge dashboard typography while leaving the cream hero banner unchanged. */
 .phone-head .wordmark {font-size:21px !important;}
-.phone-head .head-mark {font-size:19px !important;}
-.phone-head button.head-mark {padding:0; background:#fff; color:#282720; cursor:pointer;}
 .tabs .tab {font-size:16px !important;}
 .section-label {font-size:21px !important;}
 .section-note {font-size:14px !important;}
