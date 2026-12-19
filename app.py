@@ -23,9 +23,11 @@ RECIPE_THUMBNAIL_MANIFEST = RECIPE_THUMBNAIL_CACHE / "manifest.json"
 LEGACY_THUMBNAIL_DIR = BASE_DIR / "frontend" / "assets" / "recipe_thumbnails"
 LEGACY_THUMBNAILS = {"3238": "3238.webp", "3227": "3227.webp"}
 COMPONENT_DIR = Path(tempfile.gettempdir()) / "what_to_eat_recipe_component"
-SHOW_PERFORMANCE_TOOLS = os.getenv("SHOW_PERFORMANCE_TOOLS", "").strip().lower() in {
-    "1", "true", "yes", "on"
-}
+SHOW_PERFORMANCE_TOOLS = (
+    os.getenv("SHOW_PERFORMANCE_TOOLS", "").strip().lower()
+    in {"1", "true", "yes", "on"}
+    and not os.getenv("WEBSITE_SITE_NAME")
+)
 
 
 def _prepare_recipe_thumbnails() -> dict[str, str]:
@@ -105,14 +107,8 @@ def _bridge_script() -> str:
   const updateComponentFrameHeight = () => {
     const isMobile = window.matchMedia('(max-width: 730px)').matches;
     const viewportHeight = window.parent?.innerHeight || window.innerHeight;
-    const contentHeight = Math.max(
-      document.documentElement.scrollHeight,
-      document.body?.scrollHeight || 0,
-      document.querySelector('.phone')?.scrollHeight || 0,
-      viewportHeight
-    );
     send('streamlit:setFrameHeight', {
-      height:Math.ceil(isMobile ? contentHeight : viewportHeight)
+      height:Math.ceil(isMobile ? viewportHeight : Math.max(0, viewportHeight - 16))
     });
   };
   const scheduleComponentFrameHeight = () => requestAnimationFrame(updateComponentFrameHeight);
@@ -1215,6 +1211,41 @@ def _component_page(source_html: str) -> Path:
 .subline, .details, .details-content {font-size:14px !important;}
 .hint {font-size:12px !important;}
 .navbtn {font-size:12px !important;}
+.scroll-top {
+  right:16px !important; bottom:calc(74px + env(safe-area-inset-bottom)) !important;
+  opacity:0; visibility:hidden; pointer-events:none; transform:translateY(6px);
+  transition:opacity .18s ease, transform .18s ease, visibility .18s;
+}
+.scroll-top.is-visible {opacity:1; visibility:visible; pointer-events:auto; transform:none;}
+@media (min-width:731px) {
+  .desktop, .phone {height:calc(100dvh - 16px) !important;}
+  .phone-head {display:none !important;}
+  .brand-illustration {
+    width:min(78%,410px) !important; margin:0 auto 18px !important;
+    transform:scaleX(-1) !important; transform-origin:center;
+    filter:url(#transparent-white) !important; mix-blend-mode:normal !important;
+  }
+  .brand-steps {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px;
+    margin:24px 0 0; padding:0; list-style:none;
+  }
+  .brand-steps li {padding:12px 13px; border:1px solid #e8e5dc; border-radius:13px; background:#fff;}
+  .brand-steps li span {display:block; margin-bottom:5px; color:#a58e62; font-size:11px; font-weight:800;}
+  .brand-steps li strong {font-size:13px; line-height:1.45;}
+}
+@media (max-width:730px) {
+  html, body {height:100% !important; overflow:hidden !important;}
+  .desktop {height:100dvh !important; min-height:0 !important; overflow:hidden !important;}
+  .phone {height:100dvh !important; min-height:0 !important; overflow:hidden !important;}
+  .phone-head {position:relative !important; flex:0 0 62px !important; height:62px !important;}
+  .body {
+    flex:1 1 auto !important; min-height:0 !important; overflow-x:hidden !important;
+    overflow-y:auto !important; overscroll-behavior-y:contain;
+    padding:19px 20px 28px !important;
+  }
+  .bottom {position:relative !important; inset:auto !important; flex:0 0 auto !important; margin-top:0 !important;}
+  .inputrow input {font-size:15px !important;}
+}
 </style>"""
     page = source_html.replace("</head>", banner_style + "</head>", 1)
     hero_image_data = base64.b64encode(HERO_MASCOT_PATH.read_bytes()).decode("ascii")
@@ -1246,6 +1277,21 @@ def _component_page(source_html: str) -> Path:
 (() => {
   const button = document.querySelector('.scroll-top');
   if (!button) return;
+  const recommendButton = document.querySelector('#recommend-page .primary');
+  const updateVisibility = () => {
+    const mobile = window.matchMedia('(max-width:730px)').matches;
+    const scrollArea = document.querySelector(mobile ? '.body' : '.phone');
+    const scrollTop = scrollArea?.scrollTop || 0;
+    const navHeight = document.querySelector('.bottom')?.getBoundingClientRect().height || 0;
+    const recommendIsHidden = recommendButton?.closest('.hidden');
+    const recommendIsClear = !recommendButton || recommendIsHidden
+      || recommendButton.getBoundingClientRect().bottom < window.innerHeight - navHeight - 58;
+    button.classList.toggle('is-visible', scrollTop > 120 && recommendIsClear);
+  };
+  document.querySelector('.body')?.addEventListener('scroll', updateVisibility, {passive:true});
+  document.querySelector('.phone')?.addEventListener('scroll', updateVisibility, {passive:true});
+  window.addEventListener('resize', updateVisibility, {passive:true});
+  updateVisibility();
   button.addEventListener('click', () => {
     const candidates = [
       ...document.querySelectorAll('.body, .phone, main, [data-scrollable="true"]'),
