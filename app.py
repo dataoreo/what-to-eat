@@ -1215,41 +1215,6 @@ def _component_page(source_html: str) -> Path:
 .subline, .details, .details-content {font-size:14px !important;}
 .hint {font-size:12px !important;}
 .navbtn {font-size:12px !important;}
-.scroll-top {
-  right:16px !important; bottom:calc(74px + env(safe-area-inset-bottom)) !important;
-  opacity:0; visibility:hidden; pointer-events:none; transform:translateY(6px);
-  transition:opacity .18s ease, transform .18s ease, visibility .18s;
-}
-.scroll-top.is-visible {opacity:1; visibility:visible; pointer-events:auto; transform:none;}
-@media (min-width:731px) {
-  .desktop, .phone {height:calc(100dvh - 16px) !important;}
-  .phone-head {display:none !important;}
-  .brand-illustration {
-    width:min(78%,410px) !important; margin:0 auto 18px !important;
-    transform:scaleX(-1) !important; transform-origin:center;
-    filter:url(#transparent-white) !important; mix-blend-mode:normal !important;
-  }
-  .brand-steps {
-    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px;
-    margin:24px 0 0; padding:0; list-style:none;
-  }
-  .brand-steps li {padding:12px 13px; border:1px solid #e8e5dc; border-radius:13px; background:#fff;}
-  .brand-steps li span {display:block; margin-bottom:5px; color:#a58e62; font-size:11px; font-weight:800;}
-  .brand-steps li strong {font-size:13px; line-height:1.45;}
-}
-@media (max-width:730px) {
-  html, body {height:100% !important; overflow:hidden !important;}
-  .desktop {height:100dvh !important; min-height:0 !important; overflow:hidden !important;}
-  .phone {height:100dvh !important; min-height:0 !important; overflow:hidden !important;}
-  .phone-head {position:relative !important; flex:0 0 62px !important; height:62px !important;}
-  .body {
-    flex:1 1 auto !important; min-height:0 !important; overflow-x:hidden !important;
-    overflow-y:auto !important; overscroll-behavior-y:contain;
-    padding:19px 20px 28px !important;
-  }
-  .bottom {position:relative !important; inset:auto !important; flex:0 0 auto !important; margin-top:0 !important;}
-  .inputrow input {font-size:15px !important;}
-}
 </style>"""
     page = source_html.replace("</head>", banner_style + "</head>", 1)
     hero_image_data = base64.b64encode(HERO_MASCOT_PATH.read_bytes()).decode("ascii")
