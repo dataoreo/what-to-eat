@@ -1,59 +1,71 @@
-<mxfile host="app.diagrams.net" modified="2026-12-19T00:00:00.000Z" agent="Codex" version="24.7.17">
+<mxfile host="app.diagrams.net" modified="2026-12-20T00:00:00.000Z" agent="Codex" version="24.7.17">
   <diagram id="what-to-eat-final" name="최종 서비스 아키텍처">
-    <mxGraphModel dx="1400" dy="800" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" math="0" shadow="0">
+    <mxGraphModel dx="1800" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1800" pageHeight="1000" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="browser" value="사용자 브라우저&#xa;재료 입력 · 사진 업로드 · 검색 · 즐겨찾기&#xa;익명 브라우저 ID / 조미료: localStorage" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAF2FF;strokeColor=#6C8EBF;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="40" y="290" width="260" height="120" as="geometry" />
+        <mxCell id="title" value="뭐해먹고살지? | 시스템 아키텍처" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=28;fontStyle=1;fontColor=#1F2933;" vertex="1" parent="1">
+          <mxGeometry x="40" y="20" width="900" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="github" value="GitHub 저장소&#xa;소스 코드 · 설정 · 마이그레이션" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="40" y="80" width="240" height="90" as="geometry" />
+        <mxCell id="subtitle" value="Azure 기반 레시피 검색 및 보유 식재료 기반 메뉴 추천 웹 서비스" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=17;fontColor=#5D6770;" vertex="1" parent="1">
+          <mxGeometry x="42" y="68" width="1050" height="34" as="geometry" />
         </mxCell>
-        <mxCell id="actions" value="GitHub Actions&#xa;main 변경 시 웹 앱 배포" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF2CC;strokeColor=#D6B656;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="380" y="80" width="240" height="90" as="geometry" />
+        <mxCell id="github" value="GitHub 저장소&#xa;소스 코드 · 설정 · DB 마이그레이션" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#687782;strokeWidth=1.5;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="610" y="115" width="290" height="88" as="geometry" />
         </mxCell>
-        <mxCell id="webapp" value="Azure App Service · Linux&#xa;Python 3.11 · Streamlit&#xa;&#xa;추천 · 검색 · 상세 조회&#xa;익명 사용자 / 즐겨찾기 · Vision 연결" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#D5E8D4;strokeColor=#82B366;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="380" y="260" width="300" height="180" as="geometry" />
+        <mxCell id="actions" value="GitHub Actions&#xa;main push 시 웹 앱 배포" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2F6B9A;strokeWidth=2;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="1030" y="115" width="290" height="88" as="geometry" />
         </mxCell>
-        <mxCell id="mysql" value="Azure Database for MySQL&#xa;Flexible Server · MySQL 8.4&#xa;&#xa;레시피 · 재료 · 익명 사용자&#xa;즐겨찾기 · TOP 5 스냅샷&#xa;TLS 연결" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="830" y="250" width="300" height="190" as="geometry" />
+        <mxCell id="azure-boundary" value="Microsoft Azure" style="rounded=0;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#52616B;strokeWidth=2;fontSize=21;fontStyle=1;align=left;verticalAlign=top;spacingLeft=20;spacingTop=12;" vertex="1" parent="1">
+          <mxGeometry x="550" y="225" width="1200" height="690" as="geometry" />
         </mxCell>
-        <mxCell id="gemini" value="Google Gemini API&#xa;사진 속 식재료 후보 추출&#xa;후보는 사용자가 확인 후 추가" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#E1D5E7;strokeColor=#9673A6;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="830" y="520" width="300" height="110" as="geometry" />
+        <mxCell id="browser" value="사용자&#xa;PC / 모바일 브라우저&#xa;&#xa;재료 입력 · 검색 · 즐겨찾기" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#687782;strokeWidth=1.5;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="40" y="290" width="260" height="130" as="geometry" />
         </mxCell>
-        <mxCell id="function" value="Azure Functions&#xa;Flex Consumption · Timer Trigger&#xa;매일 06:00 KST TOP 5 갱신" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFE6CC;strokeColor=#D79B00;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="1250" y="250" width="290" height="120" as="geometry" />
+        <mxCell id="gemini" value="Vision AI API&#xa;Google Gemini&#xa;&#xa;사진 속 식재료 후보 추출" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#687782;strokeWidth=1.5;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="40" y="500" width="260" height="130" as="geometry" />
         </mxCell>
-        <mxCell id="etl" value="ETL 파이프라인&#xa;수집 · 재료 추출 · 표준화 · 적재&#xa;썸네일 WebP 생성" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F8CECC;strokeColor=#B85450;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="1250" y="500" width="290" height="120" as="geometry" />
+        <mxCell id="source" value="레시피 공공데이터 API&#xa;식품안전나라" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#687782;strokeWidth=1.5;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="40" y="720" width="230" height="95" as="geometry" />
         </mxCell>
-        <mxCell id="source" value="식품안전나라&#xa;레시피 Open API" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F5F5;strokeColor=#666666;fontSize=16;" vertex="1" parent="1">
-          <mxGeometry x="40" y="540" width="240" height="90" as="geometry" />
+        <mxCell id="etl" value="ETL 파이프라인&#xa;프로젝트 스크립트&#xa;&#xa;수집 · 추출 · 표준화 · 적재" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#687782;strokeWidth=1.5;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="310" y="700" width="230" height="135" as="geometry" />
         </mxCell>
-        <mxCell id="edge-browser-web" value="화면 요청 / 결과" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=classic;endArrow=classic;" edge="1" parent="1" source="browser" target="webapp">
+        <mxCell id="webapp" value="Azure App Service&#xa;Linux · Python 3.11&#xa;Streamlit&#xa;&#xa;레시피 검색 · 상세 조회&#xa;보유 재료 기반 추천&#xa;익명 사용자 · 즐겨찾기&#xa;사진 재료 인식 연동" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2F6B9A;strokeWidth=2;fontSize=17;" vertex="1" parent="1">
+          <mxGeometry x="630" y="365" width="350" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql" value="Azure Database for MySQL&#xa;Flexible Server · MySQL 8.4&#xa;&#xa;레시피 · 식재료 · 매핑&#xa;익명 사용자 · 즐겨찾기&#xa;TOP 5 스냅샷 · TLS 연결" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=15;fillColor=#FFFFFF;strokeColor=#2F6B9A;strokeWidth=2;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="1240" y="350" width="390" height="230" as="geometry" />
+        </mxCell>
+        <mxCell id="function" value="Azure Functions&#xa;Flex Consumption · Timer Trigger&#xa;&#xa;매일 06:00 KST&#xa;즐겨찾기 TOP 5 집계 및&#xa;스냅샷 테이블 갱신" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#2F6B9A;strokeWidth=2;fontSize=16;" vertex="1" parent="1">
+          <mxGeometry x="690" y="720" width="370" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-github-actions" value="소스 변경" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;strokeColor=#687782;fontSize=13;" edge="1" parent="1" source="github" target="actions">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge-github-actions" value="main push" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;" edge="1" parent="1" source="github" target="actions">
+        <mxCell id="edge-actions-web" value="자동 배포" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;strokeColor=#687782;fontSize=13;" edge="1" parent="1" source="actions" target="webapp">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge-actions-web" value="앱 배포" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;" edge="1" parent="1" source="actions" target="webapp">
+        <mxCell id="edge-browser-web" value="웹 요청 / 응답" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=classic;endArrow=classic;strokeColor=#687782;fontSize=13;" edge="1" parent="1" source="browser" target="webapp">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge-web-db" value="TLS · SQL 조회/저장" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=classic;endArrow=classic;" edge="1" parent="1" source="webapp" target="mysql">
+        <mxCell id="edge-web-db" value="TLS · SQL 조회 / 저장" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=classic;endArrow=classic;strokeColor=#687782;fontSize=13;" edge="1" parent="1" source="webapp" target="mysql">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge-web-gemini" value="사진 인식 요청 / 후보" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=classic;endArrow=classic;" edge="1" parent="1" source="webapp" target="gemini">
+        <mxCell id="edge-web-gemini" value="이미지 분석 요청 / 재료 후보" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=classic;endArrow=classic;strokeColor=#687782;fontSize=13;" edge="1" parent="1" source="webapp" target="gemini">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge-function-db" value="집계 · 스냅샷 갱신" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=classic;endArrow=classic;" edge="1" parent="1" source="function" target="mysql">
+        <mxCell id="edge-function-db" value="인기 레시피 집계 · 스냅샷 갱신" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;startArrow=classic;endArrow=classic;strokeColor=#687782;fontSize=13;" edge="1" parent="1" source="function" target="mysql">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge-source-etl" value="레시피 원본" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;" edge="1" parent="1" source="source" target="etl">
+        <mxCell id="edge-source-etl" value="레시피 원본" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;strokeColor=#687782;fontSize=13;" edge="1" parent="1" source="source" target="etl">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="edge-etl-db" value="정규화 데이터 적재" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;" edge="1" parent="1" source="etl" target="mysql">
+        <mxCell id="edge-etl-db" value="정제 데이터 적재" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=classic;strokeColor=#687782;fontSize=13;" edge="1" parent="1" source="etl" target="mysql">
           <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="note" value="※ ETL은 별도 프로젝트 스크립트로 수행하며, App Service와 Functions는 Azure에서 운영한다." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;fontSize=14;fontColor=#5D6770;" vertex="1" parent="1">
+          <mxGeometry x="40" y="875" width="1000" height="32" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
