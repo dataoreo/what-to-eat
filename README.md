@@ -85,17 +85,7 @@
 
 ## 🏗️ 시스템 아키텍처
 
-```mermaid
-flowchart LR
-    Browser[사용자 브라우저<br/>재료 입력 · 검색 · 즐겨찾기] <--> Web[Azure App Service<br/>Linux · Python 3.11 · Streamlit]
-    GitHub[GitHub 저장소] --> Actions[GitHub Actions<br/>main push 배포] --> Web
-    Web <--> DB[(Azure Database for MySQL<br/>Flexible Server · MySQL 8.4)]
-    Web <--> Gemini[Google Gemini API<br/>사진 속 재료 후보]
-    Function[Azure Functions Timer<br/>매일 06:00 KST] --> DB
-    Source[식품안전나라 레시피 API] --> ETL[ETL 스크립트<br/>수집 · 추출 · 표준화 · 적재] --> DB
-```
-
-편집 가능한 다이어그램: [`docs/what-to-eat-architecture.drawio`](docs/what-to-eat-architecture.drawio)
+![최종 시스템 아키텍처](docs/최종%20아키텍처.jpg)
 
 ---
 
@@ -194,10 +184,7 @@ Function App 배포 절차와 DB 권한은 [`jobs/favorite_ranker/README.md`](jo
 
 ## 📚 문서
 
-- [결과보고서 PDF](docs/project-final-report-ko.pdf)
-- [결과보고서 Word · 제안서 양식](docs/project-final-report-ko-proposal-format.docx)
-- [결과보고서 Markdown](docs/project-final-report-ko.md)
-- [최종 시스템 아키텍처](docs/what-to-eat-architecture.drawio)
+- [결과보고서 PDF](docs/김민규%20프로젝트%20결과보고서.pdf)
 - [포트폴리오 트러블슈팅 기록](docs/portfolio-troubleshooting-ko.md)
 - [성능 측정 및 문제 분석](docs/performance-troubleshooting.md)
 

@@ -1,57 +1,63 @@
-# Scroll and top-button performance investigation
+﻿# 스크롤 및 맨 위로 이동 버튼의 성능 문제 분석
 
-## Goal
+## 조사 목적
 
-Investigate intermittent pauses while scrolling the recipe list and delayed response from the “back to top” button. Measurements are exploratory local captures, not a controlled benchmark: browser version, device load, and exact scroll duration were not recorded.
+레시피 목록을 스크롤할 때 간헐적으로 화면이 멈추는 현상과 ‘맨 위로’ 버튼의 응답 지연을 조사했다. 아래 수치는 로컬 환경에서 탐색적으로 측정한 결과이며, 조건을 통제한 벤치마크는 아니다. 브라우저 버전, 기기 부하, 정확한 스크롤 시간은 기록하지 않았다.
 
-## Findings so far
+## 측정 결과
 
-| Capture | Change / condition | Scroll long tasks | Worst frame gap | Image p95 | Top-button response |
+| 측정 시각 | 변경 사항 및 측정 조건 | 긴 작업 발생 현황 | 최대 프레임 간격 | 이미지 로딩 p95 | 맨 위로 버튼 응답 |
 | --- | --- | ---: | ---: | ---: | ---: |
-| 2026-11-29 10:08 UTC | Before instant-scroll change | 3 tasks, 4,521 ms total; worst 1,603 ms. Not correlated to scrolling in this capture. | 1,600 ms | 103 ms | 2,194 ms |
-| 2026-11-29 10:10 UTC | Instant top-button scroll; original image blur | 2 during scroll, 3,231 ms total; worst 1,627 ms | 1,617 ms | 98 ms | 12 ms |
-| 2026-11-29 10:11 UTC | A/B experiment: backdrop blur disabled | 2 during scroll, 3,264 ms total; worst 1,676 ms | 1,667 ms | 99 ms | 14 ms |
-| 2026-11-29 10:13 UTC | Backdrop blur restored | 1 during scroll, 1,606 ms | 1,600 ms | 98 ms | 11 ms |
-| 2026-11-29 10:24 UTC | Duplicate backdrop image hidden | 2 during scroll, 3,106 ms total; worst 1,591 ms | 1,600 ms | 134 ms | 15 ms |
-| 2026-11-29 13:51 UTC | Main dish images hidden; photo frame/layout retained | 0 during scroll | 17 ms | 142 ms | Not measured |
-| 2026-11-29 13:54 UTC | Main images visible with async decoding; backdrop hidden | 0 during scroll | 18 ms | 94 ms | 16 ms |
-| 2026-11-29 14:13 UTC | Per-recipe image timing, async decoding | 0 long tasks; 3 frame gaps over 50 ms | 116 ms | 111 ms | Not measured |
-| 2026-11-29 14:20 UTC | Two oversized recipes use local WebP thumbnails | 0 long tasks | 17 ms | 97 ms | 14 ms |
+| 2026-11-29 10:08 UTC | 즉시 스크롤로 변경하기 전 | 총 3회, 합계 4,521ms, 최대 1,603ms. 이 측정에서는 스크롤과의 연관성을 구분하지 않음 | 1,600ms | 103ms | 2,194ms |
+| 2026-11-29 10:10 UTC | 버튼을 즉시 스크롤로 변경, 기존 이미지 흐림 효과 유지 | 스크롤 중 2회, 합계 3,231ms, 최대 1,627ms | 1,617ms | 98ms | 12ms |
+| 2026-11-29 10:11 UTC | 비교 실험: 배경 흐림 효과 비활성화 | 스크롤 중 2회, 합계 3,264ms, 최대 1,676ms | 1,667ms | 99ms | 14ms |
+| 2026-11-29 10:13 UTC | 배경 흐림 효과 복원 | 스크롤 중 1회, 1,606ms | 1,600ms | 98ms | 11ms |
+| 2026-11-29 10:24 UTC | 중복 배경 이미지 숨김 | 스크롤 중 2회, 합계 3,106ms, 최대 1,591ms | 1,600ms | 134ms | 15ms |
+| 2026-11-29 13:51 UTC | 음식 이미지를 숨기고 사진 영역과 배치는 유지 | 스크롤 중 0회 | 17ms | 142ms | 미측정 |
+| 2026-11-29 13:54 UTC | 음식 이미지 표시 및 비동기 디코딩 적용, 배경 이미지 숨김 | 스크롤 중 0회 | 18ms | 94ms | 16ms |
+| 2026-11-29 14:13 UTC | 레시피별 이미지 처리 시간 측정, 비동기 디코딩 적용 | 긴 작업 0회, 50ms 초과 프레임 간격 3회 | 116ms | 111ms | 미측정 |
+| 2026-11-29 14:20 UTC | 고해상도 이미지 2개를 로컬 WebP 썸네일로 교체 | 긴 작업 0회 | 17ms | 97ms | 14ms |
 
-Image failures were zero in all captures. The reported transfer size was zero, which is inconclusive for these image URLs and is not treated as evidence that no bytes were transferred.
+위 측정에서는 이미지 로딩 실패가 모두 0건이었다. 전송량은 0으로 보고되었지만, 해당 이미지 URL의 실제 전송량을 판단할 수 있는 값은 아니므로 데이터가 전송되지 않았다는 근거로 사용하지 않았다. p95는 측정값의 95%가 해당 값 이하임을 뜻한다.
 
-## Changes and conclusions
+## 변경 사항과 해석
 
-1. The top button originally used smooth scrolling. Switching it to an immediate scroll reduced its measured response from 2,194 ms to 11–14 ms. This was a single local observation; repeat measurements are needed before presenting it as a stable benchmark.
-2. Disabling the backdrop blur and hiding the duplicate backdrop image did not improve scroll metrics. Hiding the main dish image while retaining the photo frame reduced the worst frame gap from about 1,600 ms to 17 ms, with no long tasks in that capture. A follow-up capture with main images visible and async decoding also showed no jank (18 ms worst frame), but cache state and repeatability were not controlled. Image painting/decode remains the leading hypothesis, not a confirmed root cause.
-3. Image load p95 ranged from 94–142 ms with no observed failures. The smooth captures despite p95 values in this range suggest network delay alone is unlikely to explain the pause. The transfer-size field is inconclusive.
-4. The repeated pauses correlate strongly with the two unusually large recipe images. The Long Animation Frames observer did not return frame details, so source attribution came from the per-image measurements and the hide-image A/B capture.
+1. 맨 위로 버튼은 처음에 부드러운 스크롤 애니메이션을 사용했다. 즉시 이동하도록 변경한 뒤 측정 응답 시간이 2,194ms에서 11~14ms로 줄었다. 다만 로컬 관측 결과이므로 안정적인 성능 개선 수치로 제시하려면 반복 측정이 필요하다.
+2. 배경 흐림 효과를 끄거나 중복 배경 이미지를 숨기는 것만으로는 스크롤 지표가 개선되지 않았다. 사진 영역을 유지하면서 음식 이미지를 숨기자 최대 프레임 간격이 약 1,600ms에서 17ms로 줄었고, 해당 측정에서는 긴 작업이 발생하지 않았다. 음식 이미지를 다시 표시하고 비동기 디코딩을 적용한 후속 측정에서도 최대 프레임 간격은 18ms였지만, 캐시 상태와 재현 조건은 통제하지 않았다. 따라서 이미지 그리기와 디코딩을 유력한 원인으로 판단했으며, 이 단계에서 원인을 확정하지는 않았다.
+3. 관련 측정에서 이미지 로딩 p95는 94~142ms였고 실패는 관측되지 않았다. 이 범위의 로딩 시간에서도 스크롤이 부드러운 경우가 있었으므로, 네트워크 지연만으로 화면 멈춤을 설명하기는 어렵다. 전송량 필드만으로는 결론을 내릴 수 없다.
+4. 반복적인 멈춤 현상은 유난히 큰 이미지 2개가 표시되는 구간과 강한 연관성을 보였다. Long Animation Frames 관측기는 프레임 세부 정보를 반환하지 않아, 레시피별 이미지 측정과 이미지를 숨기는 비교 실험으로 원인 후보를 좁혔다.
 
-The per-recipe capture identified two unusually large sources:
+레시피별 측정에서 다음 두 원본 이미지가 확인되었다.
 
-| Recipe | Original dimensions | Request duration | Decode promise duration |
+| 레시피 | 원본 크기 | 요청 소요 시간 | 디코딩 완료 대기 시간 |
 | --- | ---: | ---: | ---: |
-| Soft tofu caprese (ID 3238) | 4,372 × 5,753 px | 151 ms | 1,673 ms |
-| Tomato bibim noodles (ID 3227) | 4,341 × 5,711 px | 89 ms | 2,097 ms |
+| 연두부 카프리제 (ID 3238) | 4,372 × 5,753px | 151ms | 1,673ms |
+| 토마토비빔국수 (ID 3227) | 4,341 × 5,711px | 89ms | 2,097ms |
 
-Both are about 25 megapixels. Their measured decode promise times are much longer than their request durations, supporting oversized image decoding as the likely source of the menu-specific pauses. These are browser observations, not a pure decoder benchmark; asynchronous decoding was enabled during the capture.
+두 이미지 모두 약 2,500만 화소였다. 디코딩 완료를 기다리는 시간이 요청 시간보다 훨씬 길어, 고해상도 이미지 처리가 특정 레시피 구간의 멈춤을 유발했을 가능성을 뒷받침한다. 다만 이 값은 브라우저에서 관측한 디코딩 완료 대기 시간이며, 디코더 자체의 순수 연산 시간은 아니다. 측정 당시에는 비동기 디코딩이 적용되어 있었다.
 
-Optimized local WebP variants were created at 912 × 1,200 px: ID 3238 is 125,102 bytes and ID 3227 is 137,818 bytes. The Streamlit component maps those recipe IDs to the local variants. A new browser capture should verify image dimensions, decode time, and scroll smoothness after this change.
+이에 912 × 1,200px 크기의 로컬 WebP 썸네일을 생성했다. ID 3238의 파일 크기는 125,102바이트, ID 3227은 137,818바이트였으며, Streamlit 구성요소에서 해당 레시피 ID를 로컬 이미지와 연결했다. 변경 후에는 브라우저에서 이미지 크기, 디코딩 시간, 스크롤 상태를 다시 확인했다.
 
-The follow-up capture showed both variants loaded at 912 × 1,200 px. Tofu caprese measured 15 ms request / 14 ms decode promise; tomato bibim noodles measured 8 ms / 16 ms. That capture had zero long tasks and a 17 ms worst frame gap.
+후속 측정에서 두 이미지 모두 912 × 1,200px로 로딩되었다. 연두부 카프리제는 요청 15ms·디코딩 완료 대기 14ms, 토마토비빔국수는 각각 8ms·16ms로 측정되었다. 해당 측정에서는 긴 작업이 0회였고 최대 프레임 간격은 17ms였다.
 
-The full database scan found 1,156 recipes and 1,153 distinct image URLs. It generated 207 unique WebP files for 208 recipe IDs whose source images exceeded 1,200 px on an edge. The other 947 recipe image records were left as-is because their images already fit the target dimensions. One URL was the site root rather than an image (`recipe_id` 745), so it could not be converted; the UI now omits that invalid image URL. The generated cache contains 27.6 MB and lives in ignored `data/processed/recipe_thumbnails`; run `python etl/optimize_recipe_images.py` after setting up the database to regenerate it on another checkout or deployment.
+전체 DB 검사에서는 레시피 1,156개와 중복을 제외한 이미지 URL 1,153개를 확인했다. 한 변이 1,200px를 초과하는 원본을 가진 레시피 ID 208개에 대해 고유 WebP 파일 207개를 생성했다. 나머지 레시피 이미지 기록 947개는 이미 목표 크기 이내여서 원본을 유지했다. 레시피 ID 745의 URL 1개는 이미지가 아닌 사이트 첫 화면 주소여서 변환할 수 없었으며, UI에서 해당 잘못된 이미지 URL을 표시하지 않도록 처리했다.
 
-## DevTools trace
+당시 생성된 캐시 용량은 27.6MB였으며 `data/processed/recipe_thumbnails`에 저장했다. 이 경로는 당시 Git 제외 대상으로 관리했다. 다른 작업 사본이나 배포 환경에서 다시 생성하려면 DB 설정 후 `python etl/optimize_recipe_images.py`를 실행한다.
 
-The Chrome Performance capture narrows the selected pause to browser rendering work:
+## Chrome 개발자 도구 분석
 
-- The selected Bottom-up range attributes **2,371.9 ms (97.7%)** to `Commit`.
-- `Scroll` accounts for **2.6 ms**, and the selected page function call accounts for **5.1 ms**.
-- Across the full 16.45-second recording, DevTools reports **3,563 ms Painting** and **229 ms Scripting**.
+Chrome Performance 기록을 통해 선택한 멈춤 구간에서 브라우저 렌더링 작업이 대부분의 시간을 차지한다는 점을 확인했다.
 
-This supports the finding that the pause is not spent in the app's scroll handler. It points toward rendering/commit work, but does not yet identify which visual layer or element causes it. The full-range painting total is cumulative and should not be presented as the duration of one pause. Chrome DevTools documents that Bottom-up aggregates time for an activity and its children; the selected event and range matter when interpreting these values ([Performance panel reference](https://developer.chrome.com/docs/devtools/performance/reference)).
+- 선택한 Bottom-up 구간에서 `Commit`이 **2,371.9ms(97.7%)**를 차지했다.
+- `Scroll`은 **2.6ms**, 선택한 페이지 함수 호출은 **5.1ms**였다.
+- 전체 16.45초 기록에서는 **Painting(화면 그리기) 3,563ms**, **Scripting(스크립트 실행) 229ms**가 보고되었다.
 
-## Next diagnostic step
+이는 앱의 스크롤 이벤트 처리 함수가 지연 시간 대부분을 차지하는 것은 아니라는 판단을 뒷받침한다. 렌더링과 Commit 작업이 원인 후보로 좁혀졌지만, 이 기록만으로 어떤 시각적 계층이나 요소가 원인인지 확정할 수는 없었다. 전체 구간의 Painting 시간은 누적값이므로 한 번의 멈춤 시간으로 제시해서는 안 된다.
 
-All database image URLs have been scanned. High-resolution images now use local WebP thumbnails; images at or below the 1,200 px edge limit continue to use their original URLs. The cache is generated by `etl/optimize_recipe_images.py` and is not committed because it is stored under ignored `data/processed`.
+Chrome 개발자 도구의 Bottom-up은 작업과 하위 작업의 시간을 집계하므로, 수치를 해석할 때 선택한 이벤트와 시간 범위를 함께 확인해야 한다. 참고: [Chrome Performance 패널 공식 문서](https://developer.chrome.com/docs/devtools/performance/reference).
+
+## 조사 당시 조치 상태 및 재현 방법
+
+DB의 이미지 URL 전체를 검사했으며, 고해상도 이미지는 로컬 WebP 썸네일로 제공하도록 처리했다. 한 변의 길이가 1,200px 이하인 이미지는 기존 URL을 계속 사용한다.
+
+썸네일 캐시는 `etl/optimize_recipe_images.py`로 생성한다. 조사 당시에는 `data/processed`가 Git 제외 대상이어서 캐시를 커밋하지 않았다. 캐시가 없는 작업 사본에서는 스크립트로 다시 생성하거나, 제공된 제출용 ZIP에 포함된 썸네일을 사용할 수 있다.
